@@ -219,6 +219,11 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
+            // Local mod builds: -PmodSuffix=.mod installs next to the official app (own id,
+            // own data) instead of replacing it, which the different signing key cannot do.
+            if (project.hasProperty('modSuffix')) {
+                applicationIdSuffix project.property('modSuffix').toString()
+            }
         }
         // Use same key for release and debug for testing
         debug {

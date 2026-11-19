@@ -31,7 +31,16 @@ dependencies {
 
 // Same pinned compiler as the isolated proof. Generated classes are build artifacts only.
 configurations { sabrProtoc }
-dependencies { sabrProtoc 'com.google.protobuf:protoc:3.22.3:linux-x86_64@exe' }
+// NEWTUBE(keyboard/local build): pick the host's protoc, not a Linux binary - on macOS the
+// Linux executable cannot run at all (exec format error, exit 126).
+def protocClassifier = 'linux-x86_64'
+def hostOs = System.getProperty('os.name', '').toLowerCase()
+if (hostOs.contains('mac') || hostOs.contains('darwin')) {
+    protocClassifier = System.getProperty('os.arch', '') == 'aarch64' ? 'osx-aarch_64' : 'osx-x86_64'
+} else if (hostOs.contains('windows')) {
+    protocClassifier = 'windows-x86_64'
+}
+dependencies { sabrProtoc "com.google.protobuf:protoc:3.22.3:${protocClassifier}@exe" }
 def protoRoot = file('src/main/proto')
 def generatedJava = layout.buildDirectory.dir('generated/sabr/java')
 abstract class GenerateSabrProto extends Exec {

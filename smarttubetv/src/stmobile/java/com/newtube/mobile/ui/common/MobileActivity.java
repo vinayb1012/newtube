@@ -3,6 +3,7 @@ package com.newtube.mobile.ui.common;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -81,6 +82,19 @@ public abstract class MobileActivity extends MotherActivity {
     protected void onDestroy() {
         ThemeMode.unregister(this);
         super.onDestroy();
+    }
+
+    /**
+     * NEWTUBE(keyboard): YouTube's shortcuts for a hardware keyboard. The bindings live in
+     * {@link KeyboardShortcuts}; Esc (back) and / (search) work on every screen, the player keys
+     * on the screens that implement {@link KeyboardShortcuts.Host}.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (KeyboardShortcuts.handle(this, event)) {
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override

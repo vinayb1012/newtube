@@ -20,6 +20,7 @@ import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -129,6 +130,7 @@ import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
 import com.newtube.mobile.ui.common.FrameGate;
 import com.newtube.mobile.ui.common.Haptics;
+import com.newtube.mobile.ui.common.KeyboardShortcuts;
 import com.newtube.mobile.ui.common.MagneticDrag;
 import com.newtube.mobile.ui.common.MobileActivity;
 import com.newtube.mobile.ui.common.MobileSheets;
@@ -167,7 +169,8 @@ import java.util.Map;
  * is wired straight to {@link Media3PlayerController}.
  */
 public class MobilePlaybackActivity extends MobileActivity
-        implements PlaybackView, PlayerContainerLayout.SwipeListener, LiveChatSheet.Host {
+        implements PlaybackView, PlayerContainerLayout.SwipeListener, LiveChatSheet.Host,
+        KeyboardShortcuts.Host {
 
     private static final long AUTO_HIDE_MS = 3_500;
     private static final long PROGRESS_UPDATE_MS = 500;
@@ -1947,6 +1950,222 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     // ---------------------------------------------------------------------------------
+    // NEWTUBE(keyboard): YouTube's player shortcuts for a hardware keyboard (tablet use).
+    // The key table is KeyboardShortcuts'; this screen runs the same paths as the touch
+    // controls (togglePlayPause, seekFromList, the native sheets), so the two never diverge.
+    // ---------------------------------------------------------------------------------
+
+    /** Rows of the "?" sheet: keys, then what they do (both string resources). */
+    private static final int[][] SHORTCUT_ROWS = {
+            {R.string.mobile_shortcut_keys_play, R.string.mobile_shortcut_action_play},
+            {R.string.mobile_shortcut_keys_seek_10, R.string.mobile_shortcut_action_seek_10},
+            {R.string.mobile_shortcut_keys_seek_5, R.string.mobile_shortcut_action_seek_5},
+            {R.string.mobile_shortcut_keys_volume, R.string.mobile_shortcut_action_volume},
+            {R.string.mobile_shortcut_keys_mute, R.string.mobile_shortcut_action_mute},
+            {R.string.mobile_shortcut_keys_percent, R.string.mobile_shortcut_action_percent},
+            {R.string.mobile_shortcut_keys_fullscreen, R.string.mobile_shortcut_action_fullscreen},
+            {R.string.mobile_shortcut_keys_captions, R.string.mobile_shortcut_action_captions},
+            {R.string.mobile_shortcut_keys_speed, R.string.mobile_shortcut_action_speed},
+            {R.string.mobile_shortcut_keys_next, R.string.mobile_shortcut_action_next},
+            {R.string.mobile_shortcut_keys_mini, R.string.mobile_shortcut_action_mini},
+            {R.string.mobile_shortcut_keys_stats, R.string.mobile_shortcut_action_stats},
+            {R.string.mobile_shortcut_keys_start_end, R.string.mobile_shortcut_action_start_end},
+            {R.string.mobile_shortcut_keys_search, R.string.mobile_shortcut_action_search},
+            {R.string.mobile_shortcut_keys_help, R.string.mobile_shortcut_action_help},
+            {R.string.mobile_shortcut_keys_back, R.string.mobile_shortcut_action_back},
+    };
+
+    /** The side-swipe volume pill also leaves after a moment when the keys drove it. */
+    private final Runnable mHideVolumePill = () -> fadePill(mLevelPill, false);
+
+    @Override
+    public boolean onShortcut(int action, KeyEvent event) {
+        if (action >= KeyboardShortcuts.ACTION_SEEK_PERCENT_0
+                && action <= KeyboardShortcuts.ACTION_SEEK_PERCENT_9) {
+            seekToPercent(action - KeyboardShortcuts.ACTION_SEEK_PERCENT_0);
+            return true;
+        }
+
+        switch (action) {
+            case KeyboardShortcuts.ACTION_PLAY_PAUSE:
+                togglePlayPause();
+                return true;
+            case KeyboardShortcuts.ACTION_SEEK_BACK_10:
+                seekBy(-10_000);
+                return true;
+            case KeyboardShortcuts.ACTION_SEEK_FORWARD_10:
+                seekBy(10_000);
+                return true;
+            case KeyboardShortcuts.ACTION_SEEK_BACK_5:
+                seekBy(-5_000);
+                return true;
+            case KeyboardShortcuts.ACTION_SEEK_FORWARD_5:
+                seekBy(5_000);
+                return true;
+            case KeyboardShortcuts.ACTION_VOLUME_UP:
+                adjustVolume(true);
+                return true;
+            case KeyboardShortcuts.ACTION_VOLUME_DOWN:
+                adjustVolume(false);
+                return true;
+            case KeyboardShortcuts.ACTION_MUTE:
+                toggleMute();
+                return true;
+            case KeyboardShortcuts.ACTION_FULLSCREEN:
+                toggleFullscreen();
+                return true;
+            case KeyboardShortcuts.ACTION_CAPTIONS:
+                toggleCaptions();
+                return true;
+            case KeyboardShortcuts.ACTION_STATS:
+                openPlayerOption(R.id.action_video_stats, false);
+                return true;
+            case KeyboardShortcuts.ACTION_SPEED_UP:
+                stepSpeed(1);
+                return true;
+            case KeyboardShortcuts.ACTION_SPEED_DOWN:
+                stepSpeed(-1);
+                return true;
+            case KeyboardShortcuts.ACTION_NEXT:
+                if (mPresenter != null) {
+                    mPresenter.onNextClicked();
+                }
+                armAutoHide();
+                return true;
+            case KeyboardShortcuts.ACTION_PREVIOUS:
+                if (mPresenter != null) {
+                    mPresenter.onPreviousClicked();
+                }
+                armAutoHide();
+                return true;
+            case KeyboardShortcuts.ACTION_MINI_PLAYER:
+                minimizeForShortcut();
+                return true;
+            case KeyboardShortcuts.ACTION_SEEK_START:
+                seekToPosition(0);
+                return true;
+            case KeyboardShortcuts.ACTION_SEEK_END:
+                seekToPosition(getDurationMs());
+                return true;
+            case KeyboardShortcuts.ACTION_HELP:
+                showShortcutsSheet();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Relative jump, clamped to the video; seekFromList also brings the controls up. */
+    private void seekBy(long deltaMs) {
+        if (mExoPlayerController == null) {
+            return;
+        }
+        seekToPosition(mExoPlayerController.getPositionMs() + deltaMs);
+    }
+
+    private void seekToPosition(long positionMs) {
+        if (mExoPlayerController == null) {
+            return;
+        }
+        long duration = getDurationMs();
+        long target = duration > 0 ? Math.max(0, Math.min(duration, positionMs)) : Math.max(0, positionMs);
+        seekFromList(target, null);
+    }
+
+    /** YouTube's 0-9: jump to that tenth of the video (0 = start, 9 = 90%). */
+    private void seekToPercent(int digit) {
+        long duration = getDurationMs();
+        if (duration <= 0) {
+            return;
+        }
+        seekToPosition(duration * digit / 10);
+    }
+
+    /** One media-stream step, shown in the same pill the side swipes use. */
+    private void adjustVolume(boolean up) {
+        AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) {
+            return;
+        }
+        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
+        showVolumePill(volumeLevel(audio));
+    }
+
+    private void toggleMute() {
+        AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) {
+            return;
+        }
+        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0);
+        showVolumePill(volumeLevel(audio));
+    }
+
+    private static float volumeLevel(AudioManager audio) {
+        int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        return max > 0 ? audio.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) max : 0f;
+    }
+
+    private void showVolumePill(float level) {
+        if (mLevelPill == null) {
+            return;
+        }
+        if (mLevelIcon != null) {
+            mLevelIcon.setImageResource(SwipeLevels.iconFor(SwipeLevels.VOLUME, level));
+        }
+        if (mLevelBar != null) {
+            mLevelBar.setLevel(level);
+        }
+        fadePill(mLevelPill, true);
+        mLevelPill.removeCallbacks(mHideVolumePill);
+        mLevelPill.postDelayed(mHideVolumePill, SwipeLevels.PILL_LINGER_MS);
+    }
+
+    /** Shift+, / Shift+. : the adjacent preset, so the snackbar still names the new speed. */
+    private void stepSpeed(int direction) {
+        if (mExoPlayerController == null) {
+            return;
+        }
+        float current = mExoPlayerController.getSpeed();
+        int nearest = 0;
+        for (int i = 1; i < SPEED_PRESETS.length; i++) {
+            if (Math.abs(SPEED_PRESETS[i] - current) < Math.abs(SPEED_PRESETS[nearest] - current)) {
+                nearest = i;
+            }
+        }
+        int next = Math.max(0, Math.min(SPEED_PRESETS.length - 1, nearest + direction));
+        if (!Helpers.floatEquals(SPEED_PRESETS[next], current)) {
+            applySpeed(SPEED_PRESETS[next]);
+        }
+    }
+
+    /** "i": the back-button minimize in portrait; in fullscreen it leaves fullscreen first. */
+    private void minimizeForShortcut() {
+        if (canMinimizeByBack()) {
+            minimizeByBack();
+        } else if (layoutOrientation() == Configuration.ORIENTATION_LANDSCAPE) {
+            toggleFullscreen();
+        }
+    }
+
+    private void showShortcutsSheet() {
+        cancelAutoHide();
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View content = getLayoutInflater().inflate(R.layout.sheet_mobile_shortcuts, null);
+        dialog.setContentView(content);
+
+        LinearLayout list = content.findViewById(R.id.shortcuts_sheet_list);
+        for (int[] row : SHORTCUT_ROWS) {
+            View item = getLayoutInflater().inflate(R.layout.item_mobile_shortcut, list, false);
+            ((TextView) item.findViewById(R.id.shortcut_keys)).setText(row[0]);
+            ((TextView) item.findViewById(R.id.shortcut_action)).setText(row[1]);
+            list.addView(item);
+        }
+
+        showPlayerSheet(dialog);
+    }
+
+    // ---------------------------------------------------------------------------------
     // NEWTUBE(motion): Back closes the player in its own window. The window animation it replaces
     // cross-faded the whole watch page over Home, so for ~120 ms two screens of text sat on top of
     // each other (Pixel 9, frame by frame). Now the page's text goes first, as in the minimize,
@@ -3046,6 +3265,9 @@ public class MobilePlaybackActivity extends MobileActivity
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (CastVolumeKeys.onDispatchKeyEvent(this, event)) {
+            return true;
+        }
+        if (KeyboardShortcuts.handle(this, event)) {
             return true;
         }
         return super.dispatchKeyEvent(event);

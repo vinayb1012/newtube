@@ -30,6 +30,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.player.SabrSourcePreference;
+import com.newtube.mobile.ui.common.KeyboardShortcuts;
 import com.newtube.mobile.ui.playback.PlayerGesturePrefs;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 
@@ -158,6 +159,13 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_gesture_seek_summary),
                 () -> PlayerGesturePrefs.isSeekSwipeOn(context),
                 on -> PlayerGesturePrefs.setSeekSwipeOn(context, on)));
+
+        // NEWTUBE(keyboard): YouTube-style player keys for a connected hardware keyboard.
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_keyboard)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_keyboard_shortcuts),
+                context.getString(R.string.mobile_settings_keyboard_shortcuts_summary),
+                () -> KeyboardShortcuts.isEnabled(context),
+                on -> KeyboardShortcuts.setEnabled(context, on)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_watch_page)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_hide_related),

@@ -6,6 +6,8 @@ import android.animation.ValueAnimator;
 import android.app.PictureInPictureParams;
 import android.app.RemoteAction;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -30,6 +32,7 @@ import android.util.SparseIntArray;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
@@ -800,6 +803,13 @@ public class MobilePlaybackActivity extends MobileActivity
         // Pinch on the video = YouTube's zoom-to-fill toggle. Enabled in landscape/fullscreen only
         // (applyWatchLayoutForOrientation), like the official app.
         mVideoArea.setPinchListener(this::onPinchZoom);
+
+        // NEWTUBE(desktop-menu): a trackpad's two-finger click (or a mouse's right button) over
+        // the video opens the copy-link menu, as right-clicking YouTube's web player does.
+        mVideoArea.setOnContextClickListener(v -> {
+            openVideoContextMenu();
+            return true;
+        });
 
         // PLAYER LAYOUT POLISH. The controls overlay fills the video box.
         //  * LANDSCAPE/fullscreen: the video is full-bleed to the screen edges, so inset the whole
@@ -1966,12 +1976,15 @@ public class MobilePlaybackActivity extends MobileActivity
             {R.string.mobile_shortcut_keys_fullscreen, R.string.mobile_shortcut_action_fullscreen},
             {R.string.mobile_shortcut_keys_captions, R.string.mobile_shortcut_action_captions},
             {R.string.mobile_shortcut_keys_speed, R.string.mobile_shortcut_action_speed},
+            {R.string.mobile_shortcut_keys_copy_link, R.string.mobile_shortcut_action_copy_link},
             {R.string.mobile_shortcut_keys_next, R.string.mobile_shortcut_action_next},
             {R.string.mobile_shortcut_keys_mini, R.string.mobile_shortcut_action_mini},
             {R.string.mobile_shortcut_keys_stats, R.string.mobile_shortcut_action_stats},
             {R.string.mobile_shortcut_keys_start_end, R.string.mobile_shortcut_action_start_end},
             {R.string.mobile_shortcut_keys_search, R.string.mobile_shortcut_action_search},
             {R.string.mobile_shortcut_keys_help, R.string.mobile_shortcut_action_help},
+            {R.string.mobile_shortcut_keys_backspace, R.string.mobile_shortcut_action_back},
+            {R.string.mobile_shortcut_keys_alt_left, R.string.mobile_shortcut_action_back},
             {R.string.mobile_shortcut_keys_back, R.string.mobile_shortcut_action_back},
     };
 
@@ -2049,6 +2062,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 return true;
             case KeyboardShortcuts.ACTION_HELP:
                 showShortcutsSheet();
+                return true;
+            case KeyboardShortcuts.ACTION_COPY_LINK:
+                copyLinkAtCurrentTime();
                 return true;
             default:
                 return false;
@@ -2163,6 +2179,89 @@ public class MobilePlaybackActivity extends MobileActivity
         }
 
         showPlayerSheet(dialog);
+    }
+
+    // ---------------------------------------------------------------------------------
+    // NEWTUBE(desktop-menu): link copying. "Copy link at current time" is YouTube's web
+    // right-click action; the timestamp is the position the user is looking at (the TV's
+    // when casting).
+    // ---------------------------------------------------------------------------------
+
+    /** Guards against a device reporting both a context click and a button press for one click. */
+    private long mLastContextClickMs;
+
+    private void openVideoContextMenu() {
+        long now = System.currentTimeMillis();
+        if (now - mLastContextClickMs < 400) {
+            return;
+        }
+        mLastContextClickMs = now;
+
+        Video video = getVideo();
+        if (video == null || TextUtils.isEmpty(video.videoId)) {
+            return;
+        }
+
+        cancelAutoHide();
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        LinearLayout content = createSheetContent();
+        addMenuRow(content, sheet, R.drawable.ic_watch_share,
+                R.string.mobile_watch_copy_link_at_time,
+                video.isLive ? null : formatTime(currentPositionMs()), false,
+                this::copyLinkAtCurrentTime);
+        addMenuRow(content, sheet, R.drawable.ic_watch_share,
+                R.string.mobile_watch_copy_link, null, false, this::copyLink);
+        addMenuRow(content, sheet, R.drawable.ic_player_stats,
+                R.string.mobile_menu_stats, null, false,
+                () -> openPlayerOption(R.id.action_video_stats, false));
+        sheet.setContentView(sheetRoot(content));
+        showPlayerSheet(sheet);
+    }
+
+    /** {@code https://youtu.be/<id>?t=<seconds>}: the position that is playing right now. */
+    private void copyLinkAtCurrentTime() {
+        Video video = getVideo();
+        if (video == null || TextUtils.isEmpty(video.videoId)) {
+            return;
+        }
+
+        // A live "current time" has no stable meaning in a ?t= link (the window moves); copy the
+        // plain link, as the official app does.
+        int positionSec = video.isLive ? 0 : Utils.toSec(currentPositionMs());
+        copyLink(Utils.convertToFullVideoUrl(video.videoId, positionSec).toString(), positionSec);
+    }
+
+    private void copyLink() {
+        Video video = getVideo();
+        if (video == null || TextUtils.isEmpty(video.videoId)) {
+            return;
+        }
+        copyLink(Utils.convertToFullVideoUrl(video.videoId, 0).toString(), 0);
+    }
+
+    private void copyLink(String url, int positionSec) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.mobile_watch_share), url));
+
+        String message = positionSec > 0
+                ? getString(R.string.mobile_watch_link_copied_at, formatTime(positionSec * 1_000L))
+                : getString(R.string.mobile_watch_link_copied);
+        com.google.android.material.snackbar.Snackbar.make(
+                        findViewById(android.R.id.content), message,
+                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
+                .show();
+        armAutoHide();
+    }
+
+    /** The position the viewer is looking at: the TV's while casting, else the local player's. */
+    private long currentPositionMs() {
+        if (mCastSessionManager != null && mCastSessionManager.isConnected()) {
+            return Math.max(0, mCastSessionManager.getPositionMs());
+        }
+        return mExoPlayerController != null ? Math.max(0, mExoPlayerController.getPositionMs()) : 0;
     }
 
     // ---------------------------------------------------------------------------------
@@ -3273,6 +3372,35 @@ public class MobilePlaybackActivity extends MobileActivity
         return super.dispatchKeyEvent(event);
     }
 
+    /**
+     * NEWTUBE(desktop-menu): right-click fallbacks. {@link View#setOnContextClickListener} is the
+     * sanctioned path (ViewRootImpl turns a secondary button press into a context click), but some
+     * trackpad drivers deliver the button as a plain motion/touch event instead.
+     */
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if ((event.getButtonState() & MotionEvent.BUTTON_SECONDARY) != 0) {
+            if (event.getActionMasked() == MotionEvent.ACTION_BUTTON_PRESS) {
+                openVideoContextMenu();
+                return true;
+            }
+            if (event.getActionMasked() == MotionEvent.ACTION_BUTTON_RELEASE) {
+                return true;
+            }
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                && (event.getButtonState() & MotionEvent.BUTTON_SECONDARY) != 0) {
+            openVideoContextMenu();
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
     private void setupCastOverlay() {
         if (mCastOverlay == null) {
             return;
@@ -4339,6 +4467,11 @@ public class MobilePlaybackActivity extends MobileActivity
         // Playback queue.
         addMenuRow(content, sheet, R.drawable.ic_player_queue, R.string.mobile_menu_queue,
                 null, true, () -> openPlayerOption(R.id.action_playback_queue, false));
+        // Copy the link at the current position: the right-click menu's everyday action, kept
+        // here too so it stays reachable without a trackpad.
+        addMenuRow(content, sheet, R.drawable.ic_watch_share, R.string.mobile_watch_copy_link_at_time,
+                getVideo() != null && getVideo().isLive ? null : formatTime(currentPositionMs()),
+                false, this::copyLinkAtCurrentTime);
         // Stats for nerds (debug overlay) toggle.
         addMenuRow(content, sheet, R.drawable.ic_player_stats, R.string.mobile_menu_stats,
                 stateLabel(statsOn), false, () -> openPlayerOption(R.id.action_video_stats, false));

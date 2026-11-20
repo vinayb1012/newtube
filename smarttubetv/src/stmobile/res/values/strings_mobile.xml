@@ -59,6 +59,10 @@
     <string name="mobile_watch_like">Like</string>
     <string name="mobile_watch_dislike">Dislike</string>
     <string name="mobile_watch_share">Share</string>
+    <string name="mobile_watch_copy_link_at_time">Copy link at current time</string>
+    <string name="mobile_watch_copy_link">Copy link</string>
+    <string name="mobile_watch_link_copied">Link copied</string>
+    <string name="mobile_watch_link_copied_at">Link copied at %1$s</string>
     <!-- Watch-page action pill: opens the add/remove-from-playlist sheet. "Saved" while the video
          is in at least one playlist. -->
     <string name="mobile_watch_save">Save</string>
@@ -270,7 +274,7 @@
     <string name="mobile_settings_keyboard_shortcuts">Hardware keyboard shortcuts</string>
     <string name="mobile_settings_keyboard_shortcuts_summary">YouTube player keys when a keyboard is connected; press ? in the player for the list</string>
     <string name="mobile_shortcuts_title">Keyboard shortcuts</string>
-    <string name="mobile_shortcuts_hint">Shortcuts stay out of the way while you type in a text field. Esc leaves fullscreen or goes back.</string>
+    <string name="mobile_shortcuts_hint">Shortcuts stay out of the way while you type in a text field. Backspace (or Esc) leaves fullscreen or goes back.</string>
     <string name="mobile_shortcut_keys_play">k / Space</string>
     <string name="mobile_shortcut_keys_seek_10">j / l</string>
     <string name="mobile_shortcut_keys_seek_5">← / →</string>
@@ -286,6 +290,10 @@
     <string name="mobile_shortcut_keys_start_end">Home / End</string>
     <string name="mobile_shortcut_keys_search">/</string>
     <string name="mobile_shortcut_keys_help">?</string>
+    <string name="mobile_shortcut_keys_copy_link">y</string>
+    <string name="mobile_shortcut_action_copy_link">Copy link at current time</string>
+    <string name="mobile_shortcut_keys_backspace">Backspace</string>
+    <string name="mobile_shortcut_keys_alt_left">Alt + ←</string>
     <string name="mobile_shortcut_keys_back">Esc</string>
     <string name="mobile_shortcut_action_play">Play / pause</string>
     <string name="mobile_shortcut_action_seek_10">Back / forward 10 seconds</string>

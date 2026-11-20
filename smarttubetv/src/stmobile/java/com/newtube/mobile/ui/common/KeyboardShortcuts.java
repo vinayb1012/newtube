@@ -12,13 +12,13 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
  *
  * <p>All key bindings live here, in one table, so they are easy to read and change. A screen that
  * can act on the player keys implements {@link Host}; {@link MobileActivity#dispatchKeyEvent}
- * routes the mapped keys to it. {@code Esc} (back) and {@code /} (search) are handled on every
- * screen, like the browser shortcuts they mirror.</p>
+ * routes the mapped keys to it. Back ({@code Esc}, {@code Backspace}, {@code Alt+Left}) and
+ * {@code /} (search) are handled on every screen, like the browser shortcuts they mirror.</p>
  *
  * <p>Keys are never captured while an editable text field has focus, so typing in search or in a
- * comment keeps working; only {@code Esc} still acts there (it drops focus / goes back, as it
- * does on the web). Auto-repeat is forwarded only for the seek and volume keys, where holding the
- * key is meant to keep stepping.</p>
+ * comment keeps working; only {@code Esc} still goes back there (it drops focus, as on the web).
+ * Backspace and Alt+Left stay the text field's own keys while typing. Auto-repeat is forwarded
+ * only for the seek and volume keys, where holding the key is meant to keep stepping.</p>
  */
 public final class KeyboardShortcuts {
     public static final int ACTION_NONE = 0;
@@ -44,6 +44,7 @@ public final class KeyboardShortcuts {
     public static final int ACTION_MINI_PLAYER = 25;
     public static final int ACTION_SEEK_START = 26;
     public static final int ACTION_SEEK_END = 27;
+    public static final int ACTION_COPY_LINK = 28;
     /** {@code 0}..{@code 9}: jump to 0%..90% of the video. */
     public static final int ACTION_SEEK_PERCENT_0 = 30;
     public static final int ACTION_SEEK_PERCENT_9 = ACTION_SEEK_PERCENT_0 + 9;
@@ -85,10 +86,11 @@ public final class KeyboardShortcuts {
             return false;
         }
 
-        // Esc works everywhere, even while typing (it drops focus / leaves the screen). Every
-        // other key belongs to the text field when one is focused.
+        // Esc goes back everywhere, even while typing (it drops focus / leaves the screen).
+        // Backspace and Alt+Left stay the text field's own keys while one is focused (delete,
+        // move the cursor), and every other shortcut belongs to the field too.
         boolean typing = isTyping(activity);
-        if (typing && action != ACTION_BACK) {
+        if (typing && (action != ACTION_BACK || event.getKeyCode() != KeyEvent.KEYCODE_ESCAPE)) {
             return false;
         }
 
@@ -169,7 +171,12 @@ public final class KeyboardShortcuts {
 
         switch (key) {
             case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_DEL:
                 return ACTION_BACK;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                // Alt+Left is the browser's back; plain Left is a 5s seek.
+                return (event.getMetaState() & KeyEvent.META_ALT_ON) != 0
+                        ? ACTION_BACK : ACTION_SEEK_BACK_5;
             case KeyEvent.KEYCODE_SLASH:
                 return shift ? ACTION_HELP : ACTION_SEARCH;
             // The hardware media keys (play/pause, next, previous) are deliberately absent:
@@ -182,8 +189,6 @@ public final class KeyboardShortcuts {
                 return ACTION_SEEK_BACK_10;
             case KeyEvent.KEYCODE_L:
                 return ACTION_SEEK_FORWARD_10;
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-                return ACTION_SEEK_BACK_5;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 return ACTION_SEEK_FORWARD_5;
             case KeyEvent.KEYCODE_DPAD_UP:
@@ -200,6 +205,8 @@ public final class KeyboardShortcuts {
                 return ACTION_STATS;
             case KeyEvent.KEYCODE_I:
                 return ACTION_MINI_PLAYER;
+            case KeyEvent.KEYCODE_Y:
+                return ACTION_COPY_LINK;
             case KeyEvent.KEYCODE_COMMA:
                 return shift ? ACTION_SPEED_DOWN : ACTION_NONE;
             case KeyEvent.KEYCODE_PERIOD:

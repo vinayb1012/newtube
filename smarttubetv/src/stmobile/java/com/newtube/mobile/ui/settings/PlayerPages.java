@@ -32,6 +32,7 @@ import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.player.SabrSourcePreference;
 import com.newtube.mobile.ui.common.KeyboardShortcuts;
 import com.newtube.mobile.ui.playback.PlayerGesturePrefs;
+import com.newtube.mobile.ui.playback.PlayerOverlayPrefs;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 
 import java.util.ArrayList;
@@ -166,6 +167,19 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_keyboard_shortcuts_summary),
                 () -> KeyboardShortcuts.isEnabled(context),
                 on -> KeyboardShortcuts.setEnabled(context, on)));
+
+        // NEWTUBE(chapters): the quiet current-chapter line under the video, and what it adds to
+        // the title. Also on the player's gear menu; on by default.
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_overlays)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_chapter_label),
+                context.getString(R.string.mobile_settings_chapter_label_summary),
+                () -> PlayerOverlayPrefs.isChapterLabelOn(context),
+                on -> PlayerOverlayPrefs.setChapterLabelOn(context, on)));
+        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_chapter_progress))
+                .option(context.getString(R.string.mobile_settings_chapter_progress_time), 0)
+                .option(context.getString(R.string.mobile_settings_chapter_progress_percent), 1)
+                .bind(() -> PlayerOverlayPrefs.isChapterInfoTimeLeft(context) ? 0 : 1,
+                        choice -> PlayerOverlayPrefs.setChapterInfoTimeLeft(context, choice == 0)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_watch_page)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_hide_related),

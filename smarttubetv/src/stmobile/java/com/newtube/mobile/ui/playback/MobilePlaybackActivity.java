@@ -7471,13 +7471,41 @@ public class MobilePlaybackActivity extends MobileActivity
         if (endMs <= chapter.startTimeMs) {
             return chapter.title;
         }
+        String info;
         if (PlayerOverlayPrefs.isChapterInfoTimeLeft(this)) {
-            long leftMs = Math.max(0, endMs - positionMs);
-            return getString(R.string.mobile_player_chapter_label_time, formatTime(leftMs), chapter.title);
+            info = getString(R.string.mobile_player_chapter_info_time,
+                    formatTime(Math.max(0, endMs - positionMs)));
+        } else {
+            int percent = (int) Math.max(0, Math.min(100,
+                    (positionMs - chapter.startTimeMs) * 100 / (endMs - chapter.startTimeMs)));
+            info = getString(R.string.mobile_player_chapter_info_percent, percent);
         }
-        int percent = (int) Math.max(0, Math.min(100,
-                (positionMs - chapter.startTimeMs) * 100 / (endMs - chapter.startTimeMs)));
-        return getString(R.string.mobile_player_chapter_label_percent, percent, chapter.title);
+        return fitChapterLabel(chapter.title, info);
+    }
+
+    /**
+     * Title first, then the progress info, on the label's one centred line. The title is
+     * ellipsized to leave the info its room, so a long chapter name never pushes the metric off
+     * the screen (and the metric never disappears behind it).
+     */
+    private CharSequence fitChapterLabel(String title, String info) {
+        String separator = " · ";
+        if (mChapterLabel == null) {
+            return title + separator + info;
+        }
+        int width = mChapterLabel.getWidth() - mChapterLabel.getPaddingLeft()
+                - mChapterLabel.getPaddingRight();
+        if (width <= 0) {
+            return title + separator + info;
+        }
+        android.text.TextPaint paint = mChapterLabel.getPaint();
+        float infoWidth = paint.measureText(separator + info);
+        float titleWidth = width - infoWidth;
+        if (titleWidth <= 0) {
+            return info;
+        }
+        CharSequence fitted = TextUtils.ellipsize(title, paint, titleWidth, TextUtils.TruncateAt.END);
+        return TextUtils.concat(fitted, separator, info);
     }
 
     /** Fade {@code view} out, swap its text, fade it back in (Motion's fade-through timing). */

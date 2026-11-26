@@ -1,11 +1,19 @@
 package com.newtube.mobile.ui.settings;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
+import android.text.InputType;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
@@ -24,6 +32,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.main.IntentRouterActivity;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.CardMenuMigration;
 import com.newtube.mobile.ui.common.MobileSnackbar;
@@ -92,8 +101,123 @@ final class AppPages {
         rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_open_links),
                 context.getString(R.string.mobile_settings_open_links_summary),
                 page -> openLinkSettings(context)));
+        rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_open_link),
+                context.getString(R.string.mobile_settings_open_link_summary),
+                AppPages::openLinkDialog));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_general), rows);
+    }
+
+    /** Paste/type a YouTube link and play it here, bypassing Android's link resolution. */
+    private static void openLinkDialog(SettingsPageFragment page) {
+        Context context = page.requireContext();
+        EditText input = new EditText(context);
+        input.setSingleLine(true);
+        input.setHint(R.string.mobile_settings_open_link_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setImeOptions(EditorInfo.IME_ACTION_GO);
+        String clipboardLink = clipboardYouTubeLink(context);
+        if (!clipboardLink.isEmpty()) {
+            input.setText(clipboardLink);
+            input.setSelection(clipboardLink.length());
+        }
+
+        int pad = Math.round(20 * context.getResources().getDisplayMetrics().density);
+        FrameLayout container = new FrameLayout(context);
+        container.setPadding(pad, 0, pad, 0);
+        container.addView(input, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(context, R.style.MobileAlertDialog)
+                .setTitle(R.string.mobile_settings_open_link_title)
+                .setView(container)
+                .setPositiveButton(R.string.mobile_settings_open_link_go, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(shown -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String url = normalizeYouTubeLink(input.getText().toString());
+                if (!isYouTubeLink(url)) {
+                    input.setError(context.getString(R.string.mobile_settings_open_link_invalid));
+                    return;
+                }
+                dialog.dismiss();
+                openYouTubeLink(context, url);
+            });
+            input.requestFocus();
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            }
+        });
+        input.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_GO) {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                return true;
+            }
+            return false;
+        });
+        dialog.show();
+        page.showDialog(dialog);
+    }
+
+    /** A pasted "youtu.be/x" gets its scheme; vnd.youtube:/youtube: pass through untouched. */
+    private static String normalizeYouTubeLink(String raw) {
+        String text = raw != null ? raw.trim() : "";
+        if (text.isEmpty() || text.contains("://")
+                || text.startsWith("vnd.youtube:") || text.startsWith("youtube:")) {
+            return text;
+        }
+        return "https://" + text;
+    }
+
+    private static boolean isYouTubeLink(String text) {
+        if (text == null || text.isEmpty()) {
+            return false;
+        }
+        Uri uri = Uri.parse(text);
+        String scheme = uri.getScheme();
+        if (scheme == null) {
+            return false;
+        }
+        if (scheme.equalsIgnoreCase("vnd.youtube") || scheme.equalsIgnoreCase("youtube")) {
+            return true;
+        }
+        if (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https")) {
+            return false;
+        }
+        String host = uri.getHost();
+        if (host == null) {
+            return false;
+        }
+        host = host.toLowerCase(Locale.US);
+        return host.equals("youtu.be") || host.equals("youtube.com") || host.endsWith(".youtube.com");
+    }
+
+    /** The clipboard's text when it is a YouTube link (the dialog prefills it). */
+    private static String clipboardYouTubeLink(Context context) {
+        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip()) {
+            return "";
+        }
+        ClipData clip = clipboard.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) {
+            return "";
+        }
+        CharSequence text = clip.getItemAt(0).coerceToText(context);
+        String url = normalizeYouTubeLink(text != null ? text.toString() : "");
+        return isYouTubeLink(url) ? url : "";
+    }
+
+    /** Straight to IntentRouterActivity: the same routing chain an external link uses. */
+    private static void openYouTubeLink(Context context, String url) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        intent.setClass(context, IntentRouterActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+        } catch (Exception e) {
+            MobileSnackbar.show(context, R.string.mobile_settings_open_link_failed);
+        }
     }
 
     /** Android's per-app link handling screen (app details for an OS without it). */

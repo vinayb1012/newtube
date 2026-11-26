@@ -275,6 +275,13 @@
     <string name="mobile_settings_links">Links</string>
     <string name="mobile_settings_open_links">YouTube links</string>
     <string name="mobile_settings_open_links_summary">Choose in Android whether NewTube opens youtube.com and youtu.be links</string>
+    <string name="mobile_settings_open_link">Open a link</string>
+    <string name="mobile_settings_open_link_summary">Paste a youtube.com or youtu.be link and play it here</string>
+    <string name="mobile_settings_open_link_title">Open YouTube link</string>
+    <string name="mobile_settings_open_link_hint">https://youtu.be/…</string>
+    <string name="mobile_settings_open_link_go">Open</string>
+    <string name="mobile_settings_open_link_invalid">That does not look like a YouTube link</string>
+    <string name="mobile_settings_open_link_failed">Could not open that link</string>
     <string name="mobile_settings_chapter_label">Show current chapter</string>
     <string name="mobile_settings_chapter_label_summary">A small chapter title under the video while the controls are hidden</string>
     <string name="mobile_settings_chapter_progress">Chapter progress</string>

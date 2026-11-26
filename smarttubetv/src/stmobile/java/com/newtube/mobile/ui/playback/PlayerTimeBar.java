@@ -72,6 +72,9 @@ public class PlayerTimeBar extends View implements TimeBar {
     static final int PLAYED_TAIL_COLOR = 0xFFFF2791;
     static final int BUFFERED_COLOR = 0x80FFFFFF;
     static final int UNPLAYED_COLOR = 0x33FFFFFF;
+    /** Hidden controls: the always-on progress line, light red on a barely-there track. */
+    private static final int LINE_COLOR = 0xFFFF8A80;
+    private static final int LINE_TRACK_COLOR = 0x1FFFFFFF;
 
     private static final float TRACK_DP = 2f;
     private static final float TRACK_DRAGGING_DP = 3f;
@@ -160,9 +163,9 @@ public class PlayerTimeBar extends View implements TimeBar {
     @Nullable
     private ValueAnimator mDragAnimator;
 
-    /** Portrait: hidden, the played part stays as a line on the bottom edge. */
+    /** Hidden controls: the played part stays as a line on the bottom edge (portrait and fullscreen). */
     private boolean mLineWhenHidden = true;
-    /** Portrait: the track lies on the view's bottom edge (the video's); else it is centered. */
+    /** The track lies on the view's bottom edge (the video's); else it is centered. */
     private boolean mTrackAtBottom = true;
     /** Touches come through {@link #onRoutedTouchEvent} (WatchRootLayout's band), not this view's bounds. */
     private boolean mTouchRouted;
@@ -227,7 +230,7 @@ public class PlayerTimeBar extends View implements TimeBar {
         mCancelListener = listener;
     }
 
-    /** Portrait: the track lies on the view's bottom edge (the video's). Fullscreen: centered. */
+    /** The track lies on the view's bottom edge (the video's); else it is centered. */
     public void setTrackAtBottom(boolean atBottom) {
         if (mTrackAtBottom != atBottom) {
             mTrackAtBottom = atBottom;
@@ -296,7 +299,7 @@ public class PlayerTimeBar extends View implements TimeBar {
         animator.start();
     }
 
-    /** Whether the played part stays as a line while the controls are hidden (portrait). */
+    /** Whether the played part stays as a line while the controls are hidden. */
     public boolean isLineWhenHidden() {
         return mLineWhenHidden;
     }
@@ -428,9 +431,16 @@ public class PlayerTimeBar extends View implements TimeBar {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (mShown <= 0f) {
+            if (mLineWhenHidden) {
+                drawProgressLine(canvas);
+            }
+            return;
+        }
+
         float left = trackLeft();
         float right = trackRight();
-        if (right <= left || (mShown <= 0f && !mLineWhenHidden)) {
+        if (right <= left) {
             return;
         }
 
@@ -502,6 +512,32 @@ public class PlayerTimeBar extends View implements TimeBar {
             float cx = Math.max(left + restRadius, Math.min(right - restRadius, playedX));
             mPaint.setColor(PLAYED_COLOR);
             canvas.drawCircle(cx, (top + bottom) / 2f, radius, mPaint);
+        }
+    }
+
+    /**
+     * NEWTUBE(progress line): controls hidden, the played part as a light-red line along the
+     * video's bottom edge. It ignores the seek bar's inset padding, chapter gaps and dot (the
+     * view is full-bleed, with the shown bar's inset living in its padding): a quiet indicator,
+     * not a control.
+     */
+    private void drawProgressLine(Canvas canvas) {
+        int width = getWidth();
+        boolean hasDuration = mDuration > 0 && mDuration != C.TIME_UNSET;
+        if (width <= 0 || getHeight() <= 0 || !hasDuration) {
+            return;
+        }
+
+        float track = dp(TRACK_DP);
+        float bottom = getHeight();
+        float top = bottom - track;
+        float playedX = xFor(mScrubbing ? mScrubPosition : mPosition, 0f, width);
+
+        mPaint.setColor(LINE_TRACK_COLOR);
+        canvas.drawRect(0f, top, width, bottom, mPaint);
+        if (playedX > 0f) {
+            mPaint.setColor(LINE_COLOR);
+            canvas.drawRect(0f, top, playedX, bottom, mPaint);
         }
     }
 

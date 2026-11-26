@@ -1,6 +1,9 @@
 package com.newtube.mobile.ui.settings;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 
@@ -83,7 +86,30 @@ final class AppPages {
                 context.getString(R.string.mobile_settings_24_hour_summary),
                 generalData::is24HourLocaleEnabled, generalData::set24HourLocaleEnabled).needsRestart());
 
+        // NEWTUBE(links): the app already registers the YouTube VIEW filters (IntentRouterActivity);
+        // Android's per-app "Open by default" screen is where the user lets it handle them.
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_links)));
+        rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_open_links),
+                context.getString(R.string.mobile_settings_open_links_summary),
+                page -> openLinkSettings(context)));
+
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_general), rows);
+    }
+
+    /** Android's per-app link handling screen (app details for an OS without it). */
+    private static void openLinkSettings(Context context) {
+        String packageName = context.getPackageName();
+        try {
+            context.startActivity(new Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                    Uri.parse("package:" + packageName)));
+        } catch (Exception e) {
+            try {
+                context.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + packageName)));
+            } catch (Exception ignored) {
+                // No settings app to open.
+            }
+        }
     }
 
     /** The tab NewTube opens on: the enabled sections, then pinned channels and playlists. */

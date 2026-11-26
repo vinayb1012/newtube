@@ -305,6 +305,9 @@ public class MobilePlaybackActivity extends MobileActivity
     private TextView mChapterButton;
     /** The chapter mChapterButton shows (-1 = hidden), so the progress tick only writes on a change. */
     private int mChapterButtonIndex = -1;
+    /** NEWTUBE(chapters): the same title as a quiet line under the video while the controls are hidden. */
+    @Nullable private TextView mChapterLabel;
+    private int mChapterLabelIndex = -1;
     /** The open Chapters list, closed when the chapters change (autoplay): its rows would seek the next video. */
     @Nullable private BottomSheetDialog mChaptersSheet;
     private View mWatchChatEntry;
@@ -767,6 +770,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 showChaptersSheet();
             }
         });
+        mChapterLabel = findViewById(R.id.mobile_player_chapter_label);
     }
 
     private void setupControls() {
@@ -2526,6 +2530,10 @@ public class MobilePlaybackActivity extends MobileActivity
         mTimeBar.setPadding(side, 0, side, lift);
         mTimeBar.setTrackAtBottom(true);
         updateSeekBarLine();
+        // The chapter line sits just above the progress line (and clear of the system bars).
+        if (mChapterLabel != null) {
+            setMargins(mChapterLabel, 0, 0, 0, dp(12) + bottom);
+        }
         setMargins(mBottomRow, 0, 0, 0,
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin) + lift);
         setMargins(mScrubChapterView, 0, 0, 0,
@@ -3113,6 +3121,7 @@ public class MobilePlaybackActivity extends MobileActivity
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
 
         mIsInPip = isInPictureInPictureMode;
+        updateChapterLabel(currentPositionMs());
         mPipStateStale = false;
         mPipLayoutHold = true; // entering, or on the way out until onResume
         mPipEnterPending = false;
@@ -3885,6 +3894,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mChapterButton.setClickable(!mScrubChromeHidden && !mScrubbing);
         }
         mTimeBar.setShown(true, animate);
+        updateChapterLabel(currentPositionMs());
         updatePlayPauseIcon();
 
         // NEWTUBE(perf): drive the 500ms progress loop only while controls are visible. startProgress
@@ -3908,6 +3918,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mChapterButton != null) {
             mChapterButton.setClickable(false);
         }
+        updateChapterLabel(currentPositionMs());
         // NEWTUBE(perf): controls hidden -> the progress loop stops; in portrait the seek bar's line
         // keeps a slower one (startProgressUpdates picks).
         startProgressUpdates();
@@ -4419,6 +4430,20 @@ public class MobilePlaybackActivity extends MobileActivity
             addMenuRow(content, sheet, R.drawable.ic_player_pip, R.string.mobile_player_pip,
                     null, false, this::enterPipFromMenu);
         }
+        // NEWTUBE(chapters): the quiet current-chapter line under the video, toggled here in the
+        // player's own settings (on by default). It applies the next time the controls hide.
+        boolean chapterLabelOn = PlayerOverlayPrefs.isChapterLabelOn(this);
+        addMenuRow(content, sheet, R.drawable.ic_settings_playback,
+                R.string.mobile_settings_chapter_label, stateLabel(chapterLabelOn), false,
+                () -> PlayerOverlayPrefs.setChapterLabelOn(this, !chapterLabelOn));
+        if (chapterLabelOn) {
+            boolean timeLeft = PlayerOverlayPrefs.isChapterInfoTimeLeft(this);
+            addMenuRow(content, sheet, R.drawable.ic_player_stats,
+                    R.string.mobile_settings_chapter_progress,
+                    getString(timeLeft ? R.string.mobile_settings_chapter_progress_time
+                            : R.string.mobile_settings_chapter_progress_percent),
+                    false, () -> PlayerOverlayPrefs.setChapterInfoTimeLeft(this, !timeLeft));
+        }
         addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.mobile_menu_more,
                 null, true, this::openPlayerMoreMenu);
 
@@ -4904,7 +4929,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         if (mControlsVisible) {
             Utils.postDelayed(mProgressUpdateRunnable, 0);
-        } else if (mTimeBar != null && mTimeBar.isLineShownWhenHidden()) {
+        } else if (needsHiddenTicks()) {
             Utils.postDelayed(mLineUpdateRunnable, 0);
         }
     }
@@ -4933,14 +4958,26 @@ public class MobilePlaybackActivity extends MobileActivity
      * once a second otherwise.
      */
     private void onLineTick() {
-        if (mIsStopped || mControlsVisible || mPlayer == null || mExoPlayerController == null
-                || !mTimeBar.isLineShownWhenHidden()) {
+        if (mIsStopped || mControlsVisible || mPlayer == null || mExoPlayerController == null) {
             return;
         }
-        long duration = getDurationMs();
-        mTimeBar.setDuration(Math.max(duration, 0));
-        mTimeBar.setPosition(Math.max(mExoPlayerController.getPositionMs(), 0));
-        Utils.postDelayed(mLineUpdateRunnable, isPlaying() ? barUpdateDelayMs(100, 1_000) : 1_000);
+        long position = Math.max(mExoPlayerController.getPositionMs(), 0);
+        updateChapterLabel(position);
+        if (mTimeBar.isLineShownWhenHidden()) {
+            long duration = getDurationMs();
+            mTimeBar.setDuration(Math.max(duration, 0));
+            mTimeBar.setPosition(position);
+        }
+        if (needsHiddenTicks()) {
+            Utils.postDelayed(mLineUpdateRunnable,
+                    isPlaying() && mTimeBar.isLineShownWhenHidden() ? barUpdateDelayMs(100, 1_000) : 1_000);
+        }
+    }
+
+    /** Hidden controls: the seek bar's line and/or the chapter label need the tick. */
+    private boolean needsHiddenTicks() {
+        return (mTimeBar != null && mTimeBar.isLineShownWhenHidden())
+                || (PlayerOverlayPrefs.isChapterLabelOn(this) && mChapterVideos.size() > 1);
     }
 
     private static void setTextIfChanged(@Nullable TextView view, CharSequence text) {
@@ -4973,6 +5010,7 @@ public class MobilePlaybackActivity extends MobileActivity
             setTextIfChanged(mDurationView, getString(R.string.mobile_player_duration, formatTime(duration)));
             updateLiveChip(position, duration);
             updateChapterButton(position);
+            updateChapterLabel(position);
         }
 
         updatePlayPauseIcon();
@@ -7243,7 +7281,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
         updateChapterMarks();
         mChapterButtonIndex = -1;
-        updateChapterButton(mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0);
+        long position = mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0;
+        updateChapterButton(position);
+        updateChapterLabel(position);
     }
 
     /** Same starts and titles: a re-delivered document of the same video, not a new chapter list. */
@@ -7373,6 +7413,71 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         }
         mChapterButton.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * NEWTUBE(chapters): the playing chapter's title as a quiet line under the video, while the
+     * controls are hidden (the player's gear menu, on by default). Only for videos with
+     * more than one chapter, never in PiP or over a cast panel; the controls' own chapter row is
+     * the accessible one. Long titles ellipsize on the label's single line.
+     */
+    private void updateChapterLabel(long positionMs) {
+        if (mChapterLabel == null) {
+            return;
+        }
+
+        boolean casting = mCastOverlay != null && mCastOverlay.getVisibility() == View.VISIBLE;
+        boolean allowed = PlayerOverlayPrefs.isChapterLabelOn(this) && !mControlsVisible
+                && !mIsInPip && !mPipEnterPending && !casting && mChapterVideos.size() > 1;
+        int index = allowed ? chapterIndexAt(positionMs) : -1;
+        if (index >= 0 && TextUtils.isEmpty(mChapterVideos.get(index).title)) {
+            index = -1;
+        }
+
+        if (index < 0) {
+            mChapterLabelIndex = -1;
+            mChapterLabel.animate().cancel();
+            mChapterLabel.setVisibility(View.GONE);
+            return;
+        }
+
+        boolean visible = mChapterLabel.getVisibility() == View.VISIBLE;
+        boolean chapterChanged = index != mChapterLabelIndex;
+        mChapterLabelIndex = index;
+        CharSequence text = chapterLabelText(index, mChapterVideos.get(index), positionMs);
+
+        if (chapterChanged && visible) {
+            // A new chapter under the reader's eyes: slide the line through its new text.
+            crossfadeText(mChapterLabel, text);
+        } else {
+            if (chapterChanged) {
+                mChapterLabel.animate().cancel();
+                mChapterLabel.setAlpha(1f);
+            }
+            setTextIfChanged(mChapterLabel, text);
+        }
+        mChapterLabel.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * The label's one line: the chosen progress info first (always readable), then the chapter
+     * title (ellipsized when long). Chapter end = the next chapter's start, or the video's end for
+     * the last one; an unknown end falls back to the title alone.
+     */
+    private CharSequence chapterLabelText(int index, Video chapter, long positionMs) {
+        long endMs = index + 1 < mChapterVideos.size()
+                ? mChapterVideos.get(index + 1).startTimeMs
+                : getDurationMs();
+        if (endMs <= chapter.startTimeMs) {
+            return chapter.title;
+        }
+        if (PlayerOverlayPrefs.isChapterInfoTimeLeft(this)) {
+            long leftMs = Math.max(0, endMs - positionMs);
+            return getString(R.string.mobile_player_chapter_label_time, formatTime(leftMs), chapter.title);
+        }
+        int percent = (int) Math.max(0, Math.min(100,
+                (positionMs - chapter.startTimeMs) * 100 / (endMs - chapter.startTimeMs)));
+        return getString(R.string.mobile_player_chapter_label_percent, percent, chapter.title);
     }
 
     /** Fade {@code view} out, swap its text, fade it back in (Motion's fade-through timing). */

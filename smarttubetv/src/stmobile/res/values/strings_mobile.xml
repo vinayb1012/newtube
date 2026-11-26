@@ -270,6 +270,15 @@
     <string name="mobile_settings_gesture_seek">Swipe to seek</string>
     <string name="mobile_settings_gesture_seek_summary">Sideways on the video</string>
     <!-- NEWTUBE(keyboard): hardware-keyboard shortcuts (YouTube's player keys, for tablets). -->
+    <!-- NEWTUBE(chapters): toggle in the player's gear menu. -->
+    <string name="mobile_settings_overlays">Overlays</string>
+    <string name="mobile_settings_chapter_label">Show current chapter</string>
+    <string name="mobile_settings_chapter_label_summary">A small chapter title under the video while the controls are hidden</string>
+    <string name="mobile_settings_chapter_progress">Chapter progress</string>
+    <string name="mobile_settings_chapter_progress_time">Time left in chapter</string>
+    <string name="mobile_settings_chapter_progress_percent">% completed</string>
+    <string name="mobile_player_chapter_label_time">%1$s left · %2$s</string>
+    <string name="mobile_player_chapter_label_percent">%1$d%% · %2$s</string>
     <string name="mobile_settings_keyboard">Keyboard</string>
     <string name="mobile_settings_keyboard_shortcuts">Hardware keyboard shortcuts</string>
     <string name="mobile_settings_keyboard_shortcuts_summary">YouTube player keys when a keyboard is connected; press ? in the player for the list</string>

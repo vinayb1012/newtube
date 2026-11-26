@@ -39,6 +39,7 @@ import com.newtube.mobile.ui.browse.VideoCardAdapter;
 import com.newtube.mobile.ui.common.FilteredPageTopUp;
 import com.newtube.mobile.ui.common.MobileActivity;
 import com.newtube.mobile.ui.common.ShortsFilter;
+import com.newtube.mobile.ui.common.YouTubeLinks;
 import com.newtube.mobile.ui.common.SkeletonReveal;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import com.newtube.mobile.ui.playback.MobileMiniPlayerController;
@@ -93,6 +94,9 @@ public class MobileSearchActivity extends MobileActivity
     private ImageButton mBackButton;
     private ImageButton mClearButton;
     private ImageButton mMicButton;
+    /** NEWTUBE(links): "Open YouTube link" row, visible while the field holds a YouTube URL. */
+    @Nullable private View mOpenLinkRow;
+    @Nullable private String mPendingLink;
     private RecyclerView mSuggestions;
     private SearchTagAdapter mTagAdapter;
     private RecyclerView mGrid;
@@ -169,6 +173,8 @@ public class MobileSearchActivity extends MobileActivity
         mBackButton = findViewById(R.id.mobile_search_back);
         mClearButton = findViewById(R.id.mobile_search_clear);
         mMicButton = findViewById(R.id.mobile_search_mic);
+        mOpenLinkRow = findViewById(R.id.mobile_search_open_link);
+        mOpenLinkRow.setOnClickListener(v -> openPendingLink());
         mSuggestions = findViewById(R.id.mobile_search_suggestions);
         mGrid = findViewById(R.id.mobile_search_grid);
         // NEWTUBE(mini-inset): the last row can scroll clear of the docked mini-player card.
@@ -281,6 +287,9 @@ public class MobileSearchActivity extends MobileActivity
             @Override
             public void afterTextChanged(Editable s) {
                 syncClearButton();
+                String link = YouTubeLinks.normalize(s.toString());
+                boolean isLink = YouTubeLinks.isYouTube(link);
+                updateOpenLinkRow(isLink ? link : null);
                 if (!mSuppressTextWatcher) {
                     // NEWTUBE(page-load-errors): the "No results for ..." / offline state speaks for
                     // the SUBMITTED query; once the text is edited it would be about the wrong one
@@ -290,7 +299,13 @@ public class MobileSearchActivity extends MobileActivity
                     // an emptied field switches to history immediately - that transition is
                     // the visible one, and stale in-flight suggestions are generation-gated.
                     mSearchInput.removeCallbacks(mSuggestReload);
-                    if (TextUtils.isEmpty(s)) {
+                    if (isLink) {
+                        // A URL is not a query: keep the suggest endpoint out of it and make the
+                        // open-link row the only thing above the results.
+                        mSuggestGeneration++;
+                        mTagAdapter.clearTags();
+                        mSuggestions.setVisibility(View.GONE);
+                    } else if (TextUtils.isEmpty(s)) {
                         loadSearchTags("");
                     } else {
                         mSearchInput.postDelayed(mSuggestReload, SUGGEST_DEBOUNCE_MS);
@@ -417,6 +432,13 @@ public class MobileSearchActivity extends MobileActivity
             return;
         }
 
+        String link = YouTubeLinks.normalize(normalized);
+        if (YouTubeLinks.isYouTube(link)) {
+            NetPath.log("search-open-link source=" + source + " chars=" + link.length());
+            openLink(link);
+            return;
+        }
+
         long now = android.os.SystemClock.uptimeMillis();
         if (normalized.equals(mLastSubmitText) && now - mLastSubmitAtMs < 750) {
             NetPath.log("search-submit deduped source=" + source
@@ -436,6 +458,35 @@ public class MobileSearchActivity extends MobileActivity
         dismissSuggestions();
         mTagAdapter.clearTags();
         mPresenter.onSearch(normalized);
+    }
+
+    /** NEWTUBE(links): the banner and an Enter in the field both land here. */
+    private void openPendingLink() {
+        openLink(mPendingLink != null ? mPendingLink : YouTubeLinks.normalize(getSearchText()));
+    }
+
+    /** A YouTube URL in the search field opens the video; the screen stays behind, empty. */
+    private void openLink(String link) {
+        if (!YouTubeLinks.isYouTube(link)) {
+            return;
+        }
+        if (YouTubeLinks.open(this, link)) {
+            NetPath.log("search-open-link opened");
+            setQueryText("");
+            updateOpenLinkRow(null);
+            hideKeyboard();
+            mSearchInput.clearFocus();
+        } else {
+            NetPath.log("search-open-link failed");
+            com.newtube.mobile.ui.common.MobileSnackbar.show(this, R.string.mobile_search_open_link_failed);
+        }
+    }
+
+    private void updateOpenLinkRow(@Nullable String link) {
+        mPendingLink = link;
+        if (mOpenLinkRow != null) {
+            mOpenLinkRow.setVisibility(link != null ? View.VISIBLE : View.GONE);
+        }
     }
 
     /** Pure submission predicate kept package-visible for the hardware/IME regression test. */

@@ -272,6 +272,9 @@
     <!-- NEWTUBE(keyboard): hardware-keyboard shortcuts (YouTube's player keys, for tablets). -->
     <!-- NEWTUBE(chapters): toggle in the player's gear menu. -->
     <string name="mobile_settings_overlays">Overlays</string>
+    <string name="mobile_settings_links">Links</string>
+    <string name="mobile_settings_open_links">YouTube links</string>
+    <string name="mobile_settings_open_links_summary">Choose in Android whether NewTube opens youtube.com and youtu.be links</string>
     <string name="mobile_settings_chapter_label">Show current chapter</string>
     <string name="mobile_settings_chapter_label_summary">A small chapter title under the video while the controls are hidden</string>
     <string name="mobile_settings_chapter_progress">Chapter progress</string>

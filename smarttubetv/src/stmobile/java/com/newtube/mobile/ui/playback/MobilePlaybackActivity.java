@@ -2509,11 +2509,11 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     /**
-     * NEWTUBE(seek bar): portrait = the bar on the video's bottom edge, edge to edge (its dot hangs
-     * over the page), and its played part stays there as a line while the controls are hidden;
-     * fullscreen = the bar lifted off the bottom inside the controls' insets, hidden with them. The
-     * row on it and the pills follow (they live in the unpadded video box, the row in the padded
-     * controls root).
+     * NEWTUBE(seek bar): the bar view stays full-bleed (its margins carry only the system insets)
+     * so its hidden-controls line can sit on the video's bottom edge; the shown bar keeps its
+     * inset through padding instead. Portrait = edge to edge (its dot hangs over the page);
+     * fullscreen = 12 dp in from the sides and 8 dp up, as before. The row on it and the pills
+     * follow (they live in the unpadded video box, the row in the padded controls root).
      */
     private void applySeekBarLayout(int left, int top, int right, int bottom) {
         if (mTimeBar == null) {
@@ -2522,8 +2522,9 @@ public class MobilePlaybackActivity extends MobileActivity
         boolean inline = !isLandscape();
         int side = inline ? 0 : dp(12);
         int lift = inline ? 0 : dp(8);
-        setMargins(mTimeBar, left + side, 0, right + side, bottom + lift);
-        mTimeBar.setTrackAtBottom(inline);
+        setMargins(mTimeBar, left, 0, right, bottom);
+        mTimeBar.setPadding(side, 0, side, lift);
+        mTimeBar.setTrackAtBottom(true);
         updateSeekBarLine();
         setMargins(mBottomRow, 0, 0, 0,
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin) + lift);
@@ -2536,8 +2537,9 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     /**
-     * The seek bar's line (hidden controls): portrait only, not in PiP, not for a live stream (the
-     * played part of a DVR window says nothing), not while casting (the local player is idle).
+     * The seek bar's line (hidden controls), in portrait and fullscreen: not in PiP, not for a
+     * live stream (the played part of a DVR window says nothing), not while casting (the local
+     * player is idle).
      */
     private void updateSeekBarLine() {
         if (mTimeBar == null) {
@@ -2545,7 +2547,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         Video video = getVideo();
         boolean casting = mCastOverlay != null && mCastOverlay.getVisibility() == View.VISIBLE;
-        boolean line = !isLandscape() && !mIsInPip && !mPipEnterPending && !casting
+        boolean line = !mIsInPip && !mPipEnterPending && !casting
                 && (video == null || !video.isLive);
         if (line != mTimeBar.isLineWhenHidden()) {
             mTimeBar.setLineWhenHidden(line);
@@ -4893,7 +4895,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /**
      * The controls' progress loop while they are up; while they are hidden, the seek bar's line
-     * loop when the bar shows one (portrait), else nothing.
+     * loop when the bar shows one, else nothing.
      */
     private void startProgressUpdates() {
         stopProgressUpdates();
@@ -4926,8 +4928,9 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     /**
-     * Controls hidden, portrait: the seek bar's line along the video's bottom edge. Pixel-paced
-     * while playing (a short video's line glides instead of stepping), once a second otherwise.
+     * Controls hidden: the seek bar's line along the video's bottom edge (portrait and
+     * fullscreen). Pixel-paced while playing (a short video's line glides instead of stepping),
+     * once a second otherwise.
      */
     private void onLineTick() {
         if (mIsStopped || mControlsVisible || mPlayer == null || mExoPlayerController == null

@@ -1,0 +1,182 @@
+# NewTube 1.17.2 + hardware keyboard shortcuts
+
+A locally built, self-signed NewTube (v1.17.2, upstream commit a262b71) with YouTube-style
+keyboard shortcuts for a tablet + keyboard. This is the `mod/keyboard-shortcuts` branch of
+this fork (the 9 feature commits rebased onto the v1.17.2 tag, plus the version bump to
+`1.17.2-keys` and a macOS test-build fix). Build outputs below are local files, not
+committed to this repo.
+
+The mod build keeps the **NewTube** name (no suffix) and has a **purple launcher icon**, so it can be
+told apart from the official blue one at a glance and in Android's "Open with" chooser.
+
+## Opening YouTube links
+
+The app registers `youtube.com` / `youtu.be` VIEW intents. **Settings → General → Links → YouTube
+links** opens Android's per-app link screen for NewTube, where link handling can be enabled (often
+shown as *In the app* / *In your browser*).
+
+**Search bar:** paste or type a `youtube.com` / `youtu.be` URL into the search field. An **Open
+YouTube link** row appears above the suggestions; press Enter/Go or tap that row to play the video
+here. While the field holds a URL the suggestion fetch is skipped, and after it opens the field is
+cleared so Back returns to a clean search screen.
+
+Android cannot auto-verify `youtube.com` for a third-party app, so if Chrome (or another app) is
+the current default for web links, tapping a link may still open that app. In that case choose the
+**purple NewTube** from the "Open with" chooser, or use the system link screen above ("Add link"
+lets you add specific links). Shared links can also be sent to NewTube from the share sheet.
+
+## APK
+
+| File | Use |
+| --- | --- |
+| `NewTube_1.17.2-keys_arm64-v8a.apk` | Almost every current tablet (recommended) |
+| `NewTube_1.17.2-keys_universal.apk` | If unsure of the ABI (bigger) |
+
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2-keys` (code 11714).
+Signed with the local key `newtube-mod.jks` (certificate SHA-256
+`22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
+to install it over an official NewTube install: uninstall the official app first (that also
+deletes its sign-in token; sign in again with a code).
+
+```bash
+adb install -r NewTube_1.17.2-keys_arm64-v8a.apk
+```
+
+SHA-256: `1e2a76bb649937d48fdb4c4250d1a05397201001b16e825570f497e1d8ed083f` (arm64),
+`71f8f692feab41be0750401fedf8964419a35195bc119a8aaa2ac11717aaa9fc` (universal).
+
+## Side-by-side testing build
+
+`-PmodSuffix=.mod` builds the same APK as `io.github.aleixrodriala.arc.mod`, which installs next
+to the official NewTube without touching its data:
+
+```bash
+./gradlew :smarttubetv:assembleStmobileRelease -PmodSuffix=.mod
+```
+
+The installed test build on the tablet is this variant. Switch to the plain APK (above) only
+after uninstalling the official app.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| `k` / `Space` | Play / pause |
+| `j` / `l` | Back / forward 10 s |
+| `←` / `→` | Back / forward 5 s |
+| `↑` / `↓` | Volume up / down (same pill as the side swipes) |
+| `m` | Mute / unmute |
+| `0`–`9` | Jump to 0 %–90 % of the video |
+| `f` | Fullscreen |
+| `c` | Captions on / off |
+| `o` | Stats for nerds |
+| `Shift` + `,` / `.` | Slower / faster (one preset step) |
+| `Shift` + `n` / `p` | Next / previous video (queue or playlist) |
+| `i` | Minimize to mini-player (leaves fullscreen first) |
+| `Home` / `End` | Start / end of the video |
+| `y` | Copy the link at the current time |
+| `Backspace` / `Alt`+`←` | Leave fullscreen / go back |
+| `/` | Search (any screen) |
+| `?` (`Shift`+`/`) | Shortcut list in the player |
+| `Esc` | Leave fullscreen / go back (if the keyboard has one) |
+
+Shortcuts never capture keys while a text field has focus (search box, comments, sign-in code),
+so typing is unaffected. Auto-repeat only applies to seek/volume keys. Media keys
+(play/pause, next/previous) are left to the app's MediaSession, as before.
+
+### Current chapter line
+
+For videos with more than one chapter, the playing chapter's title sits quietly under the video
+(12 sp, 70 % white) while the controls are hidden. It can lead with either:
+
+- **time left in the chapter** (default), e.g. `Working With Strings · 4:12 left`, or
+- **% completed of the chapter**, e.g. `Working With Strings · 62%`.
+
+The title comes first; it is ellipsized when long so the value after it stays visible.
+
+Toggle it in the **player's gear menu** (*Show current chapter*, with a *Chapter progress* row
+for the two modes) or in **Settings → Playback → Overlays**. It is hidden while the controls
+are up (the controls' own chapter row takes over), and in PiP/casting.
+
+### Always-on progress line
+
+A 2 dp light-red line (`#FF8A80`) runs along the bottom edge of the video with a barely-there
+track. While the controls are hidden it is always visible, in portrait and in fullscreen (flush
+to the edge); the normal seek bar replaces it when the controls are up. It is suppressed in
+picture-in-picture, while casting, and for live streams.
+
+### Copy link at current time
+
+Three ways, all copying `https://youtu.be/<id>?t=<seconds>` at the position you are watching:
+
+- **Two-finger click** on the trackpad over the video (or a mouse right-click) opens a small menu:
+  *Copy link at 1:23*, *Copy link*, *Stats for nerds* — the desktop player's right-click menu.
+- **Gear → More → Copy link at current time** (touch-only fallback).
+- **`y`** on the keyboard.
+
+While casting, the TV's position is used. Live streams copy without `?t=` (the window moves).
+
+Toggle the player keys in **Settings → Player → Keyboard → Hardware keyboard shortcuts**.
+
+`t` (theater mode) has no phone equivalent and is intentionally a no-op.
+
+## Rebase to 1.17.2 (2026-12-13)
+
+Rebased onto v1.17.2 (`a262b71`, 2026-12-12). Conflicts were confined to the version lines
+in `smarttubetv/build.gradle` and two hunks in `MobilePlaybackActivity.java`, where the
+upstream chapter-tap guard (#103) and the mod's current-chapter label now coexist.
+`MobileSearchActivity` auto-merged: the mod's URL early-return in `submitSearch` runs
+before upstream's new `dismissSuggestions()`.
+
+Verified here: `:smarttubetv:assembleStmobileRelease` succeeds (APKs above, code 11714),
+901 smarttubetv + 351 common unit tests pass (including upstream's new chapter-tap,
+search-focus, session-texture and related-rows tests), and the APK is signed with the
+mod key above. **Not yet re-verified on the tablet** — the on-device checklist below was
+run against 1.17.1; re-run the keyboard/copy-link/chapter-line checks after installing.
+
+## Verified on the tablet (OnePlus OPD2514, Android 17)
+
+Build 1.17.1-keys (code 11703) verified over adb:
+
+- `Backspace` and `Alt`+`←` leave the player back to Home, and `Backspace` leaves the app at the root.
+- While the search box is focused, `Backspace` deletes a character and `Alt`+`←` moves the cursor
+  instead of navigating.
+- `y` copied `https://youtu.be/HZ3jDpZs2bU?t=492` at 8:12 (50 % of the video), pasted back from the
+  clipboard, with the "Link copied at 8:12" snackbar.
+- Gear → More shows the "Copy link at current time" row.
+
+The touchpad two-finger click can't be injected with `adb input` (no right-button support), so that
+one was left for a manual check; it uses the same action as `y` and the More row.
+
+Esc/back, `/` search (plus typing in the field), play/pause, ±10 s, ±5 s, volume steps, mute,
+0–9 jumps, Home/End, speed steps, fullscreen toggle, captions sheet, stats overlay, minimize to
+mini-player, `?` sheet, and the Settings toggle (off blocks the keys, on restores them).
+Seek targets land on the nearest sync point, as the app's double-tap seek does (±8–11 s for a
+10 s step). Shift+N/P was not exercised (no playlist queue loaded).
+
+## Rebuilding
+
+```bash
+# from this repo's root
+export JAVA_HOME=/usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+./gradlew :smarttubetv:assembleStmobileRelease
+# APKs: smarttubetv/build/outputs/renamed_apks/stmobileRelease/
+```
+
+`keystore.properties` (repo root, git-ignored) points at `../newtube-mod.jks`, kept outside
+this repo.
+The keystore password is in `newtube-mod-keystore.txt` — keep both safe, or future
+builds will not be able to update this install.
+
+Build fixes applied on this machine:
+- `sabr-media3/build.gradle` and the SABR-proof dependency in `smarttubetv/build.gradle` now
+  select the host `protoc` binary (upstream pins the Linux one, which cannot run on macOS;
+  this broke unit-test compilation with exit 126).
+
+## Code layout
+
+- `ui/common/KeyboardShortcuts.java` — key table, dispatch, text-field guard, on/off pref.
+- `ui/common/MobileActivity.java` — `dispatchKeyEvent` hook for every screen (`Esc`, `/`).
+- `ui/playback/MobilePlaybackActivity.java` — player actions + the `?` sheet.
+- `ui/settings/PlayerPages.java` — the Settings toggle.
+- `res/layout/sheet_mobile_shortcuts.xml`, `item_mobile_shortcut.xml` — the `?` sheet.

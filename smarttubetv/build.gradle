@@ -471,8 +471,17 @@ dependencies {
 configurations {
     sabrProofProtoc
 }
+// NEWTUBE(local build): same host-protoc selection as sabr-media3 - the pinned Linux binary
+// cannot execute on macOS, which broke unit-test compilation (exit 126) on this machine.
+def sabrProofProtocClassifier = 'linux-x86_64'
+def sabrProofHostOs = System.getProperty('os.name', '').toLowerCase()
+if (sabrProofHostOs.contains('mac') || sabrProofHostOs.contains('darwin')) {
+    sabrProofProtocClassifier = System.getProperty('os.arch', '') == 'aarch64' ? 'osx-aarch_64' : 'osx-x86_64'
+} else if (sabrProofHostOs.contains('windows')) {
+    sabrProofProtocClassifier = 'windows-x86_64'
+}
 dependencies {
-    sabrProofProtoc 'com.google.protobuf:protoc:3.22.3:linux-x86_64@exe'
+    sabrProofProtoc "com.google.protobuf:protoc:3.22.3:${sabrProofProtocClassifier}@exe"
 }
 def sabrProofProtoRoot = file('src/androidTest/proto')
 def sabrProofGeneratedJava = layout.buildDirectory.dir('generated/sabrProof/java')

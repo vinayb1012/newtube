@@ -505,8 +505,8 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     }
 
     public String getReleasePageUrl(String versionName) {
-        // NEWTUBE(fork-updater): fork tags carry the build code (v1.17.2-keys-11715), which the
-        // version name alone (1.17.2-keys) cannot reconstruct - link the releases list instead.
+        // NEWTUBE(fork-updater): fork tags carry the build code (v1.17.2-11716), which the
+        // version name alone cannot reconstruct - link the releases list instead.
         return mContext.getString(R.string.about_source_code_url) + "/releases";
     }
 

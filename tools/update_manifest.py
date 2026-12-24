@@ -14,15 +14,15 @@ newest few versions. Usage (release.yml runs it on the built APKs):
 
     tools/update_manifest.py --tag v1.10.3 --dist dist --out dist/newtube.json
 
-NEWTUBE(fork-updater): this fork's mod builds (versionName "1.17.2-keys", versionCode above
+NEWTUBE(fork-updater): this fork's mod builds (versionName "1.17.2", versionCode above
 upstream's formula) publish through --repo vinayb1012/newtube instead of release.yml. The tag
-carries the build code (v1.17.2-keys-11715); the changelog lookup uses the numeric prefix and
+carries the build code (v1.17.2-11716); the changelog lookup uses the numeric prefix and
 the manifest key / APK filenames use the full versionName from build.gradle. The .mod
 side-by-side build gets its own manifest (--asset-suffix=-mod, files staged as
 NewTube_<version>-mod_<abi>.apk) because its package id differs from the plain build's:
 
-    tools/update_manifest.py --tag v1.17.2-keys-11715 --dist dist --out dist/newtube.json
-    tools/update_manifest.py --tag v1.17.2-keys-11715 --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
+    tools/update_manifest.py --tag v1.17.2-11716 --dist dist --out dist/newtube.json
+    tools/update_manifest.py --tag v1.17.2-11716 --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
 """
 import argparse
 import json
@@ -117,13 +117,13 @@ def main():
 
     gradle = (ROOT / "smarttubetv" / "build.gradle").read_text(encoding="utf-8")
     # The stmobile flavor's versionName for this changelog version (defaultConfig still carries
-    # upstream's 2387 / "31.97"); the mod's is "1.17.2-keys", upstream's plain "1.17.2".
+    # upstream's 2387 / "31.97"); the mod's is "1.17.2", like upstream's.
     full_name = next((n for n in re.findall(r'versionName\s+"([^"]+)"', gradle)
                       if n == changelog_version or n.startswith(changelog_version + "-")
                       or n.startswith(changelog_version + ".")), None)
     if not full_name:
         sys.exit(f"build.gradle has no versionName for {changelog_version}")
-    # NEWTUBE(fork-updater): the mod's versionCode sits above upstream's formula (11715 for
+    # NEWTUBE(fork-updater): the mod's versionCode sits above upstream's formula (11716 for
     # 1.17.2, so it installs over both the official 11702 and earlier mod codes) - read the
     # pair the build actually ships instead of recomputing it.
     code = re.search(r'versionCode\s+(\d+)\s+versionName\s+"' + re.escape(full_name) + '"', gradle)

@@ -80,6 +80,11 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     private static final long AUTO_RETRY_MS = 5 * 60 * 1_000L;
     /** A user check joins an automatic one still waiting for its answer if it is younger than this. */
     private static final long AUTO_JOIN_MS = 30 * 1_000L;
+    /** NEWTUBE(fork-updater): the side-by-side test build's manifest on the fork's latest release.
+     * Its package id (...arc.mod) differs from the plain build's, and the checker rejects a
+     * downloaded APK whose package is not the installed one, so it cannot share newtube.json. */
+    private static final String MOD_MANIFEST_URL =
+            "https://github.com/vinayb1012/newtube/releases/latest/download/newtube-mod.json";
 
     public enum Phase {
         IDLE, CHECKING, UP_TO_DATE, CHECK_FAILED, AVAILABLE, DOWNLOADING, DOWNLOAD_FAILED, READY
@@ -145,7 +150,15 @@ public final class AppUpdates implements AppUpdateCheckerListener {
             return new String[] {override};
         }
 
-        return context.getResources().getStringArray(R.array.update_urls);
+        return manifestUrlsForPackage(context.getPackageName(),
+                context.getResources().getStringArray(R.array.update_urls));
+    }
+
+    /** NEWTUBE(fork-updater): the .mod test build follows its own manifest; everything else the plain one. */
+    static String[] manifestUrlsForPackage(String packageName, String[] plainUrls) {
+        return packageName != null && packageName.endsWith(".mod")
+                ? new String[] {MOD_MANIFEST_URL}
+                : plainUrls;
     }
 
     /** First run after an update we handed to the installer: remember to say so, once. */
@@ -492,7 +505,9 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     }
 
     public String getReleasePageUrl(String versionName) {
-        return mContext.getString(R.string.about_source_code_url) + "/releases/tag/v" + versionName;
+        // NEWTUBE(fork-updater): fork tags carry the build code (v1.17.2-keys-11715), which the
+        // version name alone (1.17.2-keys) cannot reconstruct - link the releases list instead.
+        return mContext.getString(R.string.about_source_code_url) + "/releases";
     }
 
     public boolean isOnMeteredNetwork() {

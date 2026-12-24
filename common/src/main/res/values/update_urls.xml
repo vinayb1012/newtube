@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="update_urls">
-        <!-- NEWTUBE(phone-only): updates come from our own repo, not upstream SmartTube TV. -->
-        <!-- The latest published release's manifest (release.yml attaches it to every tag build). -->
-        <item>https://github.com/aleixrodriala/newtube/releases/latest/download/newtube.json</item>
-        <!-- The "latest" pre-release feed that 1.10.3 and older read; update-feed.yml keeps it in step. -->
-        <item>https://github.com/aleixrodriala/newtube/releases/download/latest/newtube.json</item>
+        <!-- NEWTUBE(fork-updater): this fork's releases, not upstream's. The plain build reads
+             newtube.json from the latest published release; the side-by-side .mod build reads
+             newtube-mod.json instead (see AppUpdates.manifestUrls). Each mod release must attach
+             both manifests - releases/latest/download/ resolves to whichever release is newest. -->
+        <item>https://github.com/vinayb1012/newtube/releases/latest/download/newtube.json</item>
     </string-array>
 </resources>

@@ -32,7 +32,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2-keys_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2-keys_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2-keys` (code 11714).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2-keys` (code 11715).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -42,8 +42,11 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2-keys_arm64-v8a.apk
 ```
 
-SHA-256: `1e2a76bb649937d48fdb4c4250d1a05397201001b16e825570f497e1d8ed083f` (arm64),
-`71f8f692feab41be0750401fedf8964419a35195bc119a8aaa2ac11717aaa9fc` (universal).
+SHA-256: `3851ebdc98e344cb8e1e3786bad45ff042c715007b96655176ced19999542770` (arm64),
+`b10140cdce5029b21254af7772213819a06cb76c8cea0b220f888ff86fc36bcf` (universal).
+The `.mod` arm64 build is `8277126dce6f95b5601e36666135f2c3bc595e28708028b18cf25967872ce333`.
+These are the code-11715 builds with the fork updater (see *In-app updates* below); the
+code-11714 APKs remain on the `v1.17.2-keys` GitHub release.
 
 ## Side-by-side testing build
 
@@ -134,6 +137,15 @@ search-focus, session-texture and related-rows tests), and the APK is signed wit
 mod key above. **Not yet re-verified on the tablet** — the on-device checklist below was
 run against 1.17.1; re-run the keyboard/copy-link/chapter-line checks after installing.
 
+Code 11715 (fork updater, 2026-12-24): `update_urls.xml`, About/source links and
+`AppUpdates.getReleasePageUrl` now point at this fork; plain builds follow `newtube.json`,
+`.mod` builds `newtube-mod.json`, both attached to the `v1.17.2-keys-11715` release.
+`tools/update_manifest.py` reads the shipped versionName/versionCode (no upstream-formula
+assert) and takes `--repo`/`--asset-suffix`. Builds ≤11714 still check upstream and need
+one USB install of ≥11715; from then on updates arrive in-app. Manifest generation was
+dry-run against staged APKs (URLs/sizes/code verified); on-device update check pending
+the USB install of 11715.
+
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 
 Build 1.17.1-keys (code 11703) verified over adb:
@@ -172,6 +184,38 @@ Build fixes applied on this machine:
 - `sabr-media3/build.gradle` and the SABR-proof dependency in `smarttubetv/build.gradle` now
   select the host `protoc` binary (upstream pins the Linux one, which cannot run on macOS;
   this broke unit-test compilation with exit 126).
+
+## In-app updates (fork releases)
+
+The mod's updater checks **this fork's** releases, not upstream's: the plain build reads
+`releases/latest/download/newtube.json`, the `-PmodSuffix=.mod` side-by-side build reads
+`newtube-mod.json` from the same latest release (`AppUpdates.manifestUrls`, selected by
+package id — the checker rejects APKs whose package differs from the installed one, so the
+two variants need separate manifests). About/release links also point at this fork.
+
+Publishing a build that installed copies will find:
+
+1. Bump `versionCode` above the last published one (11715 for the fork-updater build; the
+   code must stay above upstream's formula — 11702 for 1.17.2 — and monotonic per variant).
+2. Build plain and `.mod` (`./gradlew :smarttubetv:assembleStmobileRelease [-PmodSuffix=.mod]`),
+   stage `arm64-v8a` + `universal` from each (`.mod` files renamed `…-keys-mod_<abi>.apk`).
+3. Generate both manifests and attach them to the GitHub release **in the same publish**:
+
+   ```bash
+   python3 tools/update_manifest.py --tag v1.17.2-keys-<code> --dist dist --out dist/newtube.json
+   python3 tools/update_manifest.py --tag v1.17.2-keys-<code> --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
+   gh release create v1.17.2-keys-<code> --target mod/keyboard-shortcuts dist/*.apk dist-mod/*.apk dist/newtube.json dist-mod/newtube-mod.json
+   ```
+
+   `releases/latest/download/…` resolves to the newest published (non-prerelease) release,
+   so manifests must ride on that release — a release without them makes checks fail.
+4. Verify: `curl …/releases/latest/download/newtube.json` shows the new code/URLs.
+
+Transition note: builds before the fork-updater change (≤11714) still check upstream and
+will not discover fork releases — those need one last USB/`adb install -r` of a ≥11715
+build with the same signing key. From then on, updates install from within the app
+(You tab / Settings → About → Check for updates), no USB or PC needed. The F-Droid
+(`-Pfdroid`) build has no updater, as before.
 
 ## Code layout
 

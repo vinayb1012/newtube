@@ -13,6 +13,16 @@ The changelog lines are the bold lead of each bullet of CHANGELOG.md / CHANGELOG
 newest few versions. Usage (release.yml runs it on the built APKs):
 
     tools/update_manifest.py --tag v1.10.3 --dist dist --out dist/newtube.json
+
+NEWTUBE(fork-updater): this fork's mod builds (versionName "1.17.2-keys", versionCode above
+upstream's formula) publish through --repo vinayb1012/newtube instead of release.yml. The tag
+carries the build code (v1.17.2-keys-11715); the changelog lookup uses the numeric prefix and
+the manifest key / APK filenames use the full versionName from build.gradle. The .mod
+side-by-side build gets its own manifest (--asset-suffix=-mod, files staged as
+NewTube_<version>-mod_<abi>.apk) because its package id differs from the plain build's:
+
+    tools/update_manifest.py --tag v1.17.2-keys-11715 --dist dist --out dist/newtube.json
+    tools/update_manifest.py --tag v1.17.2-keys-11715 --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
 """
 import argparse
 import json
@@ -21,7 +31,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-REPO = "aleixrodriala/newtube"
+# NEWTUBE(fork-updater): default to this fork; upstream's release.yml passes --repo explicitly.
+REPO = "vinayb1012/newtube"
 # x86_64 and anything else get the universal APK (arm64-v8a + armeabi-v7a), the README's "not sure"
 # file: x86_64 devices run it through ARM translation. One without translation had no release APK
 # to install in the first place (the x86 one runs only where 32-bit x86 is also supported).
@@ -88,30 +99,47 @@ def main():
     ap.add_argument("--dist", required=True, help="folder with the release APKs")
     ap.add_argument("--out", required=True)
     ap.add_argument("--versions", type=int, default=4, help="how many versions' changelogs to list")
+    ap.add_argument("--repo", default=REPO, help="owner/repo the release lives on")
+    ap.add_argument("--asset-suffix", default="",
+                    help="inserted into APK file names before _<abi> (e.g. -mod for the side-by-side build)")
     args = ap.parse_args()
 
-    name = args.tag[1:] if args.tag.startswith("v") else args.tag
+    tag_version = args.tag[1:] if args.tag.startswith("v") else args.tag
+    match = re.match(r"(\d+\.\d+\.\d+)", tag_version)
+    if not match:
+        sys.exit(f"tag {args.tag} does not start with a version number")
+    changelog_version = match.group(1)
     english = parse_changelog(ROOT / "CHANGELOG.md")
     spanish = parse_changelog(ROOT / "CHANGELOG.es.md")
     newest = next(iter(english), None)
-    if newest != name:
-        sys.exit(f"CHANGELOG.md starts at {newest}, not {name}")
+    if newest != changelog_version:
+        sys.exit(f"CHANGELOG.md starts at {newest}, not {changelog_version} (tag {args.tag})")
 
     gradle = (ROOT / "smarttubetv" / "build.gradle").read_text(encoding="utf-8")
-    # The stmobile flavor's pair (defaultConfig still carries upstream's 2387 / "31.97").
-    code = re.search(r'versionCode\s+(\d+)\s+versionName\s+"' + re.escape(name) + '"', gradle)
-    if not code or int(code.group(1)) != version_code(name):
-        sys.exit(f"build.gradle has no versionCode {version_code(name)} for versionName {name}")
+    # The stmobile flavor's versionName for this changelog version (defaultConfig still carries
+    # upstream's 2387 / "31.97"); the mod's is "1.17.2-keys", upstream's plain "1.17.2".
+    full_name = next((n for n in re.findall(r'versionName\s+"([^"]+)"', gradle)
+                      if n == changelog_version or n.startswith(changelog_version + "-")
+                      or n.startswith(changelog_version + ".")), None)
+    if not full_name:
+        sys.exit(f"build.gradle has no versionName for {changelog_version}")
+    # NEWTUBE(fork-updater): the mod's versionCode sits above upstream's formula (11715 for
+    # 1.17.2, so it installs over both the official 11702 and earlier mod codes) - read the
+    # pair the build actually ships instead of recomputing it.
+    code = re.search(r'versionCode\s+(\d+)\s+versionName\s+"' + re.escape(full_name) + '"', gradle)
+    if not code:
+        sys.exit(f"build.gradle has no versionCode paired with versionName {full_name}")
+    actual_code = int(code.group(1))
 
     dist = pathlib.Path(args.dist)
-    base = f"https://github.com/{REPO}/releases/download/{args.tag}"
+    base = f"https://github.com/{args.repo}/releases/download/{args.tag}"
     package = {}
     for abi in ABIS:
-        apk = f"NewTube_{name}_{abi}.apk"
+        apk = f"NewTube_{full_name}{args.asset_suffix}_{abi}.apk"
         if (dist / apk).is_file():
             package[f"downloadUrlList_{abi}"] = [f"{base}/{apk}"]
             package[f"downloadSize_{abi}"] = (dist / apk).stat().st_size
-    universal = f"NewTube_{name}_universal.apk"
+    universal = f"NewTube_{full_name}{args.asset_suffix}_universal.apk"
     if not (dist / universal).is_file():
         sys.exit(f"{universal} is missing from {dist}")
     package["downloadUrlList"] = [f"{base}/{universal}"]
@@ -119,11 +147,14 @@ def main():
 
     manifest = {"package": package}
     for version in list(english)[:args.versions]:
-        entry = {"versionCode": version_code(version),
+        # The newest entry carries the shipped versionName/code; older ones keep their plain
+        # upstream names and formula codes (only the newest decides "is there an update").
+        is_newest = version == changelog_version
+        entry = {"versionCode": actual_code if is_newest else version_code(version),
                  "changelog": english[version][:MAX_LINES_PER_VERSION]}
         if spanish.get(version):
             entry["changelog_es"] = spanish[version][:MAX_LINES_PER_VERSION]
-        manifest[version] = entry
+        manifest[full_name if is_newest else version] = entry
 
     pathlib.Path(args.out).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

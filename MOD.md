@@ -1,9 +1,10 @@
 # NewTube 1.17.2 + hardware keyboard shortcuts
 
-A locally built, self-signed NewTube (v1.17.2, upstream commit a262b71) with YouTube-style
-keyboard shortcuts for a tablet + keyboard. This is the `mod/keyboard-shortcuts` branch of
-this fork (the 9 feature commits rebased onto the v1.17.2 tag, plus the fork-updater and
-macOS test-build fixes). Build outputs below are local files, not
+A locally built, self-signed NewTube (based on v1.17.2, upstream commit a262b71, plus the
+two upstream main commits through b00acbc — no newer upstream release existed at rebase time)
+with YouTube-style keyboard shortcuts for a tablet + keyboard. This is the
+`mod/keyboard-shortcuts` branch of this fork (the feature commits rebased onto that base,
+plus the fork-updater and macOS test-build fixes). Build outputs below are local files, not
 committed to this repo.
 
 The mod build keeps the **NewTube** name (no suffix) and has a **purple launcher icon**, so it can be
@@ -32,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11716).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11717).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -42,12 +43,12 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `4f75eb824c147a9e1c917a8ecef7da130edb52cd88f24fd02b3bb8bb454b607b` (arm64),
-`32e80f3d138ec57783d19f834cd69305e42a0d2f157ab63b787d5405f47120b2` (universal).
-The `.mod` arm64 build is `a7e1bc163a630549c0961cc84d76231dc1e18c82f08b06b5d5e24d98ec90ac1e`.
-These are the code-11716 builds: clean version name `1.17.2` with the fork updater
-(see *In-app updates* below); the earlier `-keys` builds remain on the `v1.17.2-keys`
-and `v1.17.2-keys-11715` GitHub releases.
+SHA-256: `155ec992c1f0601e3291373041c7210e471d75b951c8499c07e09cbf69908524` (arm64),
+`c0b9a6aee57dbe34f647ff3006e62ed58eb7fa82cd6eb6c8b0417cf049a2b4c1` (universal).
+The `.mod` arm64 build is `12204a4f022b2eb8d74e5c00bc73fab960be1fab448b3bf33c5341a3bd92877d`.
+These are the code-11717 builds: clean version name `1.17.2`, fork updater, and the
+chapter capsule (see *In-app updates* below); earlier builds remain on their GitHub
+releases (`v1.17.2-keys`, `v1.17.2-keys-11715`, `v1.17.2-11716`).
 
 ## Side-by-side testing build
 
@@ -90,8 +91,10 @@ so typing is unaffected. Auto-repeat only applies to seek/volume keys. Media key
 
 ### Current chapter line
 
-For videos with more than one chapter, the playing chapter's title sits quietly under the video
-(12 sp, 70 % white) while the controls are hidden. It can lead with either:
+For videos with more than one chapter, the playing chapter's title sits in a capsule under
+the video while the controls are hidden. Inside the capsule's dark track, a light-red gradient
+fill (inset, rounded) sweeps left-to-right with the chapter's progress, animating smoothly
+between progress ticks and snapping to zero on a chapter change. The white 13 sp text reads:
 
 - **time left in the chapter** (default), e.g. `Working With Strings · 4:12 left`, or
 - **% completed of the chapter**, e.g. `Working With Strings · 62%`.
@@ -152,6 +155,13 @@ Code 11716 (clean name): the `-keys` suffix is dropped — versionName is plain 
 versionCode only, so 11715 installs discover 11716 in-app with no USB. Fork release tags
 keep the build code (`v1.17.2-11716`) because the fork inherited upstream's `v1.17.2` tag.
 
+Code 11717 (chapter capsule + new base): `ChapterCapsuleView` draws the track/inset gradient
+fill behind the label text; `chapterProgressFraction` is unit-tested. Also rebased onto
+upstream main `b00acbc` (2026-12-24): its only changes past v1.17.2 are discarding a
+preloaded autoplay source whose format answer changed (`SourceStash`, with tests) and a
+netbench appbench update — no newer upstream release existed, so the base is v1.17.2 + those
+two commits. 11716 installs discover 11717 in-app.
+
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 
 Build 1.17.1-keys (code 11703) verified over adb:
@@ -201,7 +211,7 @@ two variants need separate manifests). About/release links also point at this fo
 
 Publishing a build that installed copies will find:
 
-1. Bump `versionCode` above the last published one (11716 for the clean-name build; the
+1. Bump `versionCode` above the last published one (11717 for the chapter-capsule build; the
    code must stay above upstream's formula — 11702 for 1.17.2 — and monotonic per variant).
 2. Build plain and `.mod` (`./gradlew :smarttubetv:assembleStmobileRelease [-PmodSuffix=.mod]`),
    stage `arm64-v8a` + `universal` from each (`.mod` files renamed `…-mod_<abi>.apk`).

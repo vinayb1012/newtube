@@ -345,29 +345,32 @@
                 android:layout_height="@dimen/mobile_player_bar_height"
                 android:layout_gravity="bottom" />
 
-            <!-- NEWTUBE(chapters): the playing chapter's title, quietly, under the video while the
-                 controls are hidden (the player's gear menu). Sits above the seek bar's
-                 line; the controls' own chapter row takes over when they are up. -->
-            <TextView
+            <!-- NEWTUBE(chapters): the playing chapter in a capsule that fills with the chapter's
+                 progress, quietly, under the video while the controls are hidden (the player's
+                 gear menu). Sits above the seek bar's line; the controls' own chapter row
+                 takes over when they are up. -->
+            <com.newtube.mobile.ui.playback.ChapterCapsuleView
                 android:id="@+id/mobile_player_chapter_label"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
                 android:layout_marginBottom="12dp"
                 android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
                 android:gravity="center"
                 android:importantForAccessibility="no"
                 android:maxLines="1"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:shadowColor="#A0000000"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="4"
-                android:textColor="#B3FFFFFF"
-                android:textSize="12sp"
+                android:maxWidth="320dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
                 android:visibility="gone"
-                tools:text="Working With Strings"
+                tools:text="Working With Strings · 4:12 left"
                 tools:visibility="visible" />
 
             <!-- While the bar is dragged: the time under the finger and its chapter, in a pill above

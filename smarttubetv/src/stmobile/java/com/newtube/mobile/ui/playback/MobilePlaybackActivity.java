@@ -306,7 +306,7 @@ public class MobilePlaybackActivity extends MobileActivity
     /** The chapter mChapterButton shows (-1 = hidden), so the progress tick only writes on a change. */
     private int mChapterButtonIndex = -1;
     /** NEWTUBE(chapters): the same title as a quiet line under the video while the controls are hidden. */
-    @Nullable private TextView mChapterLabel;
+    @Nullable private ChapterCapsuleView mChapterLabel;
     private int mChapterLabelIndex = -1;
     /** The open Chapters list, closed when the chapters change (autoplay): its rows would seek the next video. */
     @Nullable private BottomSheetDialog mChaptersSheet;
@@ -2532,7 +2532,7 @@ public class MobilePlaybackActivity extends MobileActivity
         updateSeekBarLine();
         // The chapter line sits just above the progress line (and clear of the system bars).
         if (mChapterLabel != null) {
-            setMargins(mChapterLabel, 0, 0, 0, dp(12) + bottom);
+            setMargins(mChapterLabel, dp(16), 0, dp(16), dp(12) + bottom);
         }
         setMargins(mBottomRow, 0, 0, 0,
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin) + lift);
@@ -7437,6 +7437,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (index < 0) {
             mChapterLabelIndex = -1;
             mChapterLabel.animate().cancel();
+            mChapterLabel.snapChapterProgress(0f);
             mChapterLabel.setVisibility(View.GONE);
             return;
         }
@@ -7456,7 +7457,26 @@ public class MobilePlaybackActivity extends MobileActivity
             }
             setTextIfChanged(mChapterLabel, text);
         }
+        long chapterEndMs = index + 1 < mChapterVideos.size()
+                ? mChapterVideos.get(index + 1).startTimeMs
+                : getDurationMs();
+        float fraction = chapterProgressFraction(
+                mChapterVideos.get(index).startTimeMs, chapterEndMs, positionMs);
+        if (chapterChanged) {
+            mChapterLabel.snapChapterProgress(fraction);
+        } else {
+            mChapterLabel.setChapterProgress(fraction);
+        }
         mChapterLabel.setVisibility(View.VISIBLE);
+    }
+
+    /** Fraction of a chapter elapsed at {@code positionMs}, clamped; 0 when the end is unknown. */
+    static float chapterProgressFraction(long startMs, long endMs, long positionMs) {
+        if (endMs <= startMs) {
+            return 0f;
+        }
+        float fraction = (float) (positionMs - startMs) / (float) (endMs - startMs);
+        return Math.max(0f, Math.min(1f, fraction));
     }
 
     /**
@@ -7476,8 +7496,7 @@ public class MobilePlaybackActivity extends MobileActivity
             info = getString(R.string.mobile_player_chapter_info_time,
                     formatTime(Math.max(0, endMs - positionMs)));
         } else {
-            int percent = (int) Math.max(0, Math.min(100,
-                    (positionMs - chapter.startTimeMs) * 100 / (endMs - chapter.startTimeMs)));
+            int percent = (int) (chapterProgressFraction(chapter.startTimeMs, endMs, positionMs) * 100);
             info = getString(R.string.mobile_player_chapter_info_percent, percent);
         }
         return fitChapterLabel(chapter.title, info);
@@ -7493,8 +7512,11 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mChapterLabel == null) {
             return title + separator + info;
         }
-        int width = mChapterLabel.getWidth() - mChapterLabel.getPaddingLeft()
-                - mChapterLabel.getPaddingRight();
+        // wrap-content capsule: measure against its max width on screen (320dp cap, 16dp
+        // margins a side), not its current width, which follows the text being fitted.
+        int available = Math.min(mChapterLabel.getMaxWidth(),
+                getResources().getDisplayMetrics().widthPixels - dp(32));
+        int width = available - mChapterLabel.getPaddingLeft() - mChapterLabel.getPaddingRight();
         if (width <= 0) {
             return title + separator + info;
         }

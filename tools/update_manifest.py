@@ -23,6 +23,12 @@ NewTube_<version>-mod_<abi>.apk) because its package id differs from the plain b
 
     tools/update_manifest.py --tag v1.17.2-11716 --dist dist --out dist/newtube.json
     tools/update_manifest.py --tag v1.17.2-11716 --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
+
+NEWTUBE(mod-notes): --mod-notes points at a bullet list (docs/mod-releases/<code>.md) whose
+lines become the newest entry's changelog instead of upstream's CHANGELOG section, and
+--display-version (e.g. 1.17.2-11721) labels that entry in the updater sheet, so mod builds
+show their own version and notes rather than upstream's plain name and release notes. The
+APK filenames and older entries still use the shipped versionName.
 """
 import argparse
 import json
@@ -93,6 +99,15 @@ def parse_changelog(path):
     return versions
 
 
+def parse_bullet_notes(path):
+    """One changelog line per "- " bullet in a mod release-notes file (docs/mod-releases/)."""
+    lines = []
+    for raw in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+        if raw.startswith("- "):
+            lines.append(lead(raw[2:]))
+    return lines
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True, help="release tag, e.g. v1.10.3")
@@ -102,6 +117,13 @@ def main():
     ap.add_argument("--repo", default=REPO, help="owner/repo the release lives on")
     ap.add_argument("--asset-suffix", default="",
                     help="inserted into APK file names before _<abi> (e.g. -mod for the side-by-side build)")
+    ap.add_argument("--display-version", default=None,
+                    help="manifest key for the newest entry (e.g. 1.17.2-11721); default: the shipped versionName")
+    ap.add_argument("--mod-notes", default=None,
+                    help="bullet-list file whose lines become the newest entry's changelog (docs/mod-releases/<code>.md)")
+    ap.add_argument("--mod-notes-es", default=None, help="Spanish counterpart of --mod-notes")
+    ap.add_argument("--version-code", type=int, default=None,
+                    help="override the versionCode read from build.gradle (retroactive manifest fixes)")
     args = ap.parse_args()
 
     tag_version = args.tag[1:] if args.tag.startswith("v") else args.tag
@@ -129,7 +151,7 @@ def main():
     code = re.search(r'versionCode\s+(\d+)\s+versionName\s+"' + re.escape(full_name) + '"', gradle)
     if not code:
         sys.exit(f"build.gradle has no versionCode paired with versionName {full_name}")
-    actual_code = int(code.group(1))
+    actual_code = args.version_code or int(code.group(1))
 
     dist = pathlib.Path(args.dist)
     base = f"https://github.com/{args.repo}/releases/download/{args.tag}"
@@ -145,16 +167,29 @@ def main():
     package["downloadUrlList"] = [f"{base}/{universal}"]
     package["downloadSize"] = (dist / universal).stat().st_size
 
+    # NEWTUBE(mod-notes): the newest entry can carry this mod's own notes under a display
+    # version (1.17.2-11721) instead of upstream's changelog under the plain name - the sheet
+    # then shows the mod's version and changes. Older entries keep upstream names/codes.
+    mod_notes = parse_bullet_notes(args.mod_notes) if args.mod_notes else None
+    mod_notes_es = parse_bullet_notes(args.mod_notes_es) if args.mod_notes_es else None
+    if args.mod_notes and not mod_notes:
+        sys.exit(f"{args.mod_notes} has no '- ' bullets")
+
     manifest = {"package": package}
     for version in list(english)[:args.versions]:
-        # The newest entry carries the shipped versionName/code; older ones keep their plain
-        # upstream names and formula codes (only the newest decides "is there an update").
         is_newest = version == changelog_version
-        entry = {"versionCode": actual_code if is_newest else version_code(version),
-                 "changelog": english[version][:MAX_LINES_PER_VERSION]}
-        if spanish.get(version):
-            entry["changelog_es"] = spanish[version][:MAX_LINES_PER_VERSION]
-        manifest[full_name if is_newest else version] = entry
+        if is_newest:
+            lines = (mod_notes or english[version])[:MAX_LINES_PER_VERSION]
+            es_lines = (mod_notes_es or spanish.get(version) or [])[:MAX_LINES_PER_VERSION]
+            key, code = args.display_version or full_name, actual_code
+        else:
+            lines = english[version][:MAX_LINES_PER_VERSION]
+            es_lines = (spanish.get(version) or [])[:MAX_LINES_PER_VERSION]
+            key, code = version, version_code(version)
+        entry = {"versionCode": code, "changelog": lines}
+        if es_lines:
+            entry["changelog_es"] = es_lines
+        manifest[key] = entry
 
     pathlib.Path(args.out).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

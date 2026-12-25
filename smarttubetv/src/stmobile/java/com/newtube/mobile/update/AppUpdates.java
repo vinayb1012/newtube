@@ -473,8 +473,13 @@ public final class AppUpdates implements AppUpdateCheckerListener {
         return mCancelling;
     }
 
+    /**
+     * NEWTUBE(mod-version): the installed version with its build code ("1.17.2-11721"), so
+     * the updater sheet and About distinguish mod builds from official ones (whose plain
+     * versionName is identical). Display only - checks compare versionCode, not this string.
+     */
     public String getInstalledVersionName() {
-        return mInstalledName;
+        return mInstalledName + "-" + mInstalledCode;
     }
 
     /** Whether automatic (quiet) update checks are on - the gate for the launch popup. */

@@ -441,6 +441,13 @@ public class MobilePlaybackActivity extends MobileActivity
     private final Runnable mOrientationSettleCheck = () -> onPhoneOrientation(mLastPhoneDegrees);
     /** True while in true background audio-only playback (video renderer dropped); see setBackgroundAudioMode. */
     private boolean mBackgroundAudioMode;
+    /**
+     * NEWTUBE(pip-audio): the user-facing in-app "Only audio" toggle (gear sheet). Unlike
+     * {@link #mBackgroundAudioMode} (system backgrounding), this is a choice: onResume
+     * re-applies it instead of forcing the video track back on, and auto-PiP stays disarmed
+     * while it is on (Home then goes straight to background audio, like "Only audio").
+     */
+    private boolean mAudioOnlyUserMode;
 
     // Background-playback foreground service (reuses THIS Activity's player; see MobilePlaybackService).
     private MobilePlaybackService mPlaybackService;
@@ -1523,9 +1530,13 @@ public class MobilePlaybackActivity extends MobileActivity
         mPipAudioSwitchPending = false;
         mPipLayoutHold = mIsInPip || mPipEnterPending; // the real window's config is in now
         mRoutedInWhileLeaving = false; // NEWTUBE(link-while-playing): the routed-in open is in front
-        // Re-enable the video track BEFORE any texture reattach below, so the first frame comes
-        // back promptly (true background audio-only mode dropped the whole video renderer).
-        setBackgroundAudioMode(false);
+        // Re-apply the video track state BEFORE any texture reattach below: back on unless
+        // the user toggled in-app Only audio (true background audio-only mode dropped the
+        // whole video renderer; returning normally brings the first frame back promptly).
+        setBackgroundAudioMode(mAudioOnlyUserMode);
+        if (mVideoTexture != null) {
+            mVideoTexture.setVisibility(mAudioOnlyUserMode ? View.INVISIBLE : View.VISIBLE);
+        }
         if (!mIsInPip && mExoPlayerController != null) {
             // Back from the mini card / PiP: full size again, fetch full resolution (VideoViewportCap).
             mExoPlayerController.clearSmallWindowViewport("resume");
@@ -3020,7 +3031,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 && !mIsEnded
                 && mExoPlayerController != null
                 && mExoPlayerController.getPlayWhenReady()
-                // NEWTUBE(background-mode): never armed while the user's choice is "Only audio".
+                // NEWTUBE(background-mode): never armed while the user's choice is "Only audio",
+                // nor while in-app Only audio is on.
+                && !mAudioOnlyUserMode
                 && BackgroundModePolicy.autoEnterPip(getBackgroundMode());
     }
 
@@ -4509,6 +4522,12 @@ public class MobilePlaybackActivity extends MobileActivity
         boolean loopOn = PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_ONE;
         addMenuRow(content, sheet, R.drawable.ic_player_repeat, R.string.mobile_player_loop,
                 stateLabel(loopOn), false, this::toggleLoopMode);
+        // NEWTUBE(pip-audio): in-app Only audio - drop the video track while watching here,
+        // so only audio streams (data saving). Hidden while casting (the TV needs the track).
+        if (mCastSessionManager == null || !mCastSessionManager.isConnected()) {
+            addMenuRow(content, sheet, R.drawable.ic_player_pip_audio, R.string.mobile_player_pip_audio_only,
+                    stateLabel(mAudioOnlyUserMode), false, this::toggleInAppAudioOnly);
+        }
         // NEWTUBE(chapters): the quiet current-chapter line under the video, toggled here in the
         // player's own settings (on by default). It applies the next time the controls hide.
         boolean chapterLabelOn = PlayerOverlayPrefs.isChapterLabelOn(this);
@@ -4919,6 +4938,22 @@ public class MobilePlaybackActivity extends MobileActivity
     private boolean isShuffling() {
         return PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_SHUFFLE
                 || QueuePlaybackMode.coversQueueOf(getVideo());
+    }
+
+    /** NEWTUBE(pip-audio): toggle the in-app Only-audio mode (see mAudioOnlyUserMode). */
+    private void toggleInAppAudioOnly() {
+        setInAppAudioOnly(!mAudioOnlyUserMode);
+    }
+
+    private void setInAppAudioOnly(boolean enabled) {
+        mAudioOnlyUserMode = enabled;
+        setBackgroundAudioMode(enabled);
+        if (mVideoTexture != null) {
+            // No frames are produced while the track is dropped; hiding the texture also
+            // stops the last frame presenting frozen over the controls.
+            mVideoTexture.setVisibility(enabled ? View.INVISIBLE : View.VISIBLE);
+        }
+        logPip("audio-only in-app on=" + (enabled ? "y" : "n"));
     }
 
     /** NEWTUBE(loop): toggle looping this video (repeat-one <-> repeat-all), mirroring toggleShuffleMode. */
@@ -6802,7 +6837,11 @@ public class MobilePlaybackActivity extends MobileActivity
         if (!prepareMiniPlayerHandoff(false)) {
             return false;
         }
-        setBackgroundAudioMode(false);
+        // Video back on in the card - unless the user themselves asked for audio-only.
+        setBackgroundAudioMode(mAudioOnlyUserMode);
+        if (mVideoTexture != null) {
+            mVideoTexture.setVisibility(mAudioOnlyUserMode ? View.INVISIBLE : View.VISIBLE);
+        }
         // The host is already in front, so (like minimizeForNavigation) this player can
         // leave the logical back stack right away; Browse's card shows it from here.
         getViewManager().removeTop(this);

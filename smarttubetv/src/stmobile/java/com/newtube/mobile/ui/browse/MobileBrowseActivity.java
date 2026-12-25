@@ -1222,8 +1222,11 @@ public class MobileBrowseActivity extends MobileActivity
      */
     static boolean shouldAutoShowUpdatePopup(AppUpdates.Phase phase, boolean hasUnseenUpdate,
             boolean notifyEnabled, boolean sheetShowing, boolean resumed, boolean miniActive) {
+        // IDLE counts: an unseen update remembered from a previous session (persisted known
+        // code, nothing fetched yet this run) - the sheet re-checks itself on open.
         return notifyEnabled && hasUnseenUpdate && !sheetShowing && resumed && !miniActive
-                && (phase == AppUpdates.Phase.AVAILABLE || phase == AppUpdates.Phase.READY);
+                && (phase == AppUpdates.Phase.IDLE || phase == AppUpdates.Phase.AVAILABLE
+                || phase == AppUpdates.Phase.READY);
     }
 
     /**
@@ -1931,10 +1934,18 @@ public class MobileBrowseActivity extends MobileActivity
         super.onWindowFocusChanged(hasFocus);
 
         if (hasFocus) {
-            if (!SystemPipBridge.restoreFromLauncher(this)
-                    && SystemPipBridge.dockBackgroundAudioFromLauncher(this)) {
+            boolean handled = SystemPipBridge.restoreFromLauncher(this);
+            if (!handled && SystemPipBridge.dockBackgroundAudioFromLauncher(this)) {
                 // NEWTUBE(pip-audio): just docked - show the mini card over this resumed host.
                 syncMiniPlayer();
+                handled = true;
+            }
+            // NEWTUBE(update-popup): focus is the definitive in-front signal - retry here for
+            // answers that landed before this screen registered its listener (during Splash)
+            // or while it was not yet focused. Skipped when PiP restore/mini-dock just took
+            // the front (the mini guard would block it, and a restore is already expanding).
+            if (!handled) {
+                maybeShowUpdatePopup();
             }
         }
     }

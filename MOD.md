@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11726).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11727).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,12 +43,12 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `c85faca8b28dd96786dc992dafc140e278bef259641bea80055f4991dfdfd008` (arm64),
-`40852e736fbf9f1ec139d00a6be2f5f18ceb6caa07970e81bb4f8d78724d3513` (universal).
-The `.mod` arm64 build is `37c29d4e9828e0382f3f74988926aea8b235d6249c092d6853eea9b6b7a8ed07`.
-These are the code-11726 builds (bump-only over 11725, published to verify the
-fixed popup fires on a cold launch): clean version name `1.17.2`, fork updater,
-chapter capsule + update popup (see *In-app updates* below).
+SHA-256: `7eab2bc796d5e01d1939cd45c34cfea68d82a47aa3d4ac7b15eba836be1e1194` (arm64),
+`f559d33224dee49f8593f3c88910a02bde51dec949d10fd195e53681454981a6` (universal).
+The `.mod` arm64 build is `690d777cc2263e815511b73df8efe3ea5c8cb76b00a0be14d79228ff13082b88`.
+These are the code-11727 builds: clean version name `1.17.2`, fork updater, chapter
+capsule + update popup (see *In-app updates* below); earlier builds remain on their
+GitHub releases.
 
 ## Side-by-side testing build
 
@@ -227,6 +227,12 @@ the hourly resume check anchored to the last manual check. Browse's first resume
 process now runs as the launch check (window 0); later resumes keep the hour.
 
 Code 11726: bump-only verification build for the popup root-cause fix.
+
+Code 11727 (search focus fix): with a hardware keyboard attached, submitting a search
+cleared the field's focus to the Back button, so a second search typed on the physical
+keyboard went nowhere (Enter even "clicked" Back) - it only worked from a fresh search
+screen, which auto-focuses. The field now keeps/regains focus when a real keyboard is
+present (detected via non-virtual InputDevices; ADB/virtual keyboards unaffected).
 
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 

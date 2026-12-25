@@ -10,11 +10,14 @@ import org.junit.Test;
 /** When the update sheet may open unprompted (MobileBrowseActivity.shouldAutoShowUpdatePopup). */
 public class UpdatePopupGuardTest {
     @Test
-    public void unseenAvailableOrReadyShows() {
+    public void unseenAvailableOrReadyOrRememberedShows() {
         assertTrue(MobileBrowseActivity.shouldAutoShowUpdatePopup(
                 AppUpdates.Phase.AVAILABLE, true, true, false, true, false));
         assertTrue(MobileBrowseActivity.shouldAutoShowUpdatePopup(
                 AppUpdates.Phase.READY, true, true, false, true, false));
+        // IDLE = unseen remembered from a previous session; the sheet re-checks on open.
+        assertTrue(MobileBrowseActivity.shouldAutoShowUpdatePopup(
+                AppUpdates.Phase.IDLE, true, true, false, true, false));
     }
 
     @Test
@@ -34,8 +37,6 @@ public class UpdatePopupGuardTest {
 
     @Test
     public void otherPhasesNeverShow() {
-        assertFalse(MobileBrowseActivity.shouldAutoShowUpdatePopup(
-                AppUpdates.Phase.IDLE, true, true, false, true, false));
         assertFalse(MobileBrowseActivity.shouldAutoShowUpdatePopup(
                 AppUpdates.Phase.CHECKING, true, true, false, true, false));
         assertFalse(MobileBrowseActivity.shouldAutoShowUpdatePopup(

@@ -77,11 +77,13 @@ public final class AppUpdates implements AppUpdateCheckerListener {
      */
     private static final long AUTO_CHECK_MS = 60 * 60 * 1_000L;
     /**
-     * NEWTUBE(update-popup): a cold launch checks on this shorter fuse (the manifest is ~2 KB),
-     * so an update published since the last session pops its sheet on this opening instead of
-     * waiting out the resume hour. Resume checks keep {@link #AUTO_CHECK_MS}.
+     * NEWTUBE(update-popup): a cold launch always re-checks (window 0; the manifest is
+     * ~2 KB and this runs once per process, with the retry guard still applying), so an
+     * update published since the last session pops its sheet on this opening instead of
+     * waiting out a throttle window anchored to some earlier manual check. Resume checks
+     * keep {@link #AUTO_CHECK_MS}.
      */
-    private static final long LAUNCH_CHECK_MS = 5 * 60 * 1_000L;
+    private static final long LAUNCH_CHECK_MS = 0;
     /** An automatic check that got no answer is not retried sooner than this in one run. */
     private static final long AUTO_RETRY_MS = 5 * 60 * 1_000L;
     /** A user check joins an automatic one still waiting for its answer if it is younger than this. */

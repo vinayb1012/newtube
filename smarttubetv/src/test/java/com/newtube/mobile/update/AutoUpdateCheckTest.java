@@ -38,6 +38,8 @@ public class AutoUpdateCheckTest {
         assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 4 * MIN, UP, 0, 5 * MIN));
         assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - 6 * MIN, UP, 0, 5 * MIN));
         assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 6 * MIN, UP, 0));
+        // The launch window is 0: a cold launch always re-checks this process.
+        assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - 1 * MIN, UP, 0, 0));
     }
 
     @Test

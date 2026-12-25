@@ -165,6 +165,28 @@ public final class SystemPipBridge {
     }
 
     /**
+     * NEWTUBE(pip-audio): reopening the app while the player sits stopped in background-audio
+     * (PiP music button / "Only audio" Home): dock it into the in-app mini card so the player
+     * is visible (minimized) instead of audio playing invisibly behind Browse. Separate from
+     * {@link #restoreFromLauncher}: that one drives the Splash shortcut too, where returning
+     * true would finish Splash and strand the user on the launcher with no card anywhere.
+     * Callers with a host already in front (Browse gaining focus) re-sync the card after.
+     */
+    public static boolean dockBackgroundAudioFromLauncher(Activity launcher) {
+        MobilePlaybackActivity player = sActivity.get();
+        if (player == null || player.isFinishing() || player.isDestroyed()
+                || !player.isBackgroundAudioStopped() || MiniPlayerBridge.isActive()) {
+            return false;
+        }
+        if (!player.dockBackgroundAudioToMini()) {
+            return false;
+        }
+        com.liskovsoft.smartyoutubetv2.common.misc.NetPath.log(
+                "pip-audio docked to mini on reopen foregroundTask=" + launcher.getTaskId());
+        return true;
+    }
+
+    /**
      * Expand the pinned player back to full screen: a launch routed from the player instance itself
      * makes Android expand exactly its task (see the class doc).
      */

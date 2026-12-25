@@ -1931,7 +1931,11 @@ public class MobileBrowseActivity extends MobileActivity
         super.onWindowFocusChanged(hasFocus);
 
         if (hasFocus) {
-            SystemPipBridge.restoreFromLauncher(this);
+            if (!SystemPipBridge.restoreFromLauncher(this)
+                    && SystemPipBridge.dockBackgroundAudioFromLauncher(this)) {
+                // NEWTUBE(pip-audio): just docked - show the mini card over this resumed host.
+                syncMiniPlayer();
+            }
         }
     }
 

@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11718).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11719).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,11 +43,12 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `8d1d1cdb6e4ca0444156fc5596f7173e7cf66709e80c30f3ee37c25ee8d6227a` (arm64),
-`890805f8527a5ca877644fc15cab0714822ed1f6eb1802a3e993945db5fa3be5` (universal).
-The `.mod` arm64 build is `ee0bb04efd20f54f54f58f9a25c1abcce70a036b546f2664bc56f5fb2348bae0`.
-These are the code-11718 builds: clean version name `1.17.2`, fork updater, chapter
-capsule (see *In-app updates* below); earlier builds remain on their GitHub releases.
+SHA-256: `bc0d676f2c6549d13a3b94de8156bd9ec039973ee4b2a517b408e9be65d2961f` (arm64),
+`d4cbcc0bdc0cf0b4788286c5e4561bdaf98fed508e93f8708fb2ef0cc9494d4f` (universal).
+The `.mod` arm64 build is `3dad3d0b3102c0f2953ba3bcc6ecb44a72b701d074e845a126c74331320c4192`.
+These are the code-11719 builds: clean version name `1.17.2`, fork updater, chapter
+capsule + update popup (see *In-app updates* below); earlier builds remain on their
+GitHub releases.
 
 ## Side-by-side testing build
 
@@ -182,6 +183,12 @@ the seek bar gaps widen to 4dp/5dp and the hidden progress line is segmented per
 watch-page Share offers plain vs. at-current-time links; the gear sheet gains a *Loop
 video* repeat-one toggle (full Repeat picker still in More).
 
+Code 11719 (update popup): when a check finds an unseen update while Browse is in front,
+the existing update sheet opens unprompted — once per version (opening marks it seen).
+Cold launches use a 5-minute check fuse so a release published since the last session
+pops on that opening; resume checks keep the hour. No popup over the fullscreen player
+or the docked mini-player, and none with Notify off.
+
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 
 Build 1.17.1-keys (code 11703) verified over adb:
@@ -228,6 +235,11 @@ The mod's updater checks **this fork's** releases, not upstream's: the plain bui
 `newtube-mod.json` from the same latest release (`AppUpdates.manifestUrls`, selected by
 package id — the checker rejects APKs whose package differs from the installed one, so the
 two variants need separate manifests). About/release links also point at this fork.
+When a check finds a version the user hasn't been shown yet, the update sheet opens on
+its own once — on the next opening (cold launches check on a 5-minute fuse; resumes keep
+the hour) while Browse is in front and no mini-player is up. Opening it marks the version
+seen, so *Later* never re-pops for that version; the You-tab badge/row remain the quiet
+fallback, and the master *Notify about updates* toggle gates the popup too.
 
 Publishing a build that installed copies will find:
 

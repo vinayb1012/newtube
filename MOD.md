@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11725).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11726).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,12 +43,12 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `98435187d354bfc5bc94eb3d9f485be1af6fe091ff695abba37835cee9e9ab9b` (arm64),
-`a36fc9d3f47f75ccdbe29aa44688adbaa41d6c4e1d9fd311cb1505ec87aad477` (universal).
-The `.mod` arm64 build is `38bd808f146a3912ecf2c7305312dae559a7c073a870ea9892e08199068b0af0`.
-These are the code-11725 builds: clean version name `1.17.2`, fork updater, chapter
-capsule + update popup (see *In-app updates* below); earlier builds remain on their
-GitHub releases.
+SHA-256: `c85faca8b28dd96786dc992dafc140e278bef259641bea80055f4991dfdfd008` (arm64),
+`40852e736fbf9f1ec139d00a6be2f5f18ceb6caa07970e81bb4f8d78724d3513` (universal).
+The `.mod` arm64 build is `37c29d4e9828e0382f3f74988926aea8b235d6249c092d6853eea9b6b7a8ed07`.
+These are the code-11726 builds (bump-only over 11725, published to verify the
+fixed popup fires on a cold launch): clean version name `1.17.2`, fork updater,
+chapter capsule + update popup (see *In-app updates* below).
 
 ## Side-by-side testing build
 
@@ -225,6 +225,8 @@ Code 11725 (popup root-cause fix): the Application-level launch check never fire
 mobile (`SplashPresenter.checkForUpdates()` has no caller), so cold launches only got
 the hourly resume check anchored to the last manual check. Browse's first resume in a
 process now runs as the launch check (window 0); later resumes keep the hour.
+
+Code 11726: bump-only verification build for the popup root-cause fix.
 
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 

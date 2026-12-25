@@ -441,6 +441,8 @@ public class MobilePlaybackActivity extends MobileActivity
     // Picture-in-Picture play/pause RemoteAction wiring.
     private static final String ACTION_PIP_TOGGLE = "com.newtube.mobile.action.PIP_TOGGLE";
     private static final int PIP_REQUEST_TOGGLE = 700;
+    private static final String ACTION_PIP_AUDIO_ONLY = "com.newtube.mobile.action.PIP_AUDIO_ONLY";
+    private static final int PIP_REQUEST_AUDIO_ONLY = 701;
     /** Sentinel for {@link #mPrePipOrientation}: no orientation was captured. */
     private static final int ORIENTATION_NONE = Integer.MIN_VALUE;
     private BroadcastReceiver mPipReceiver;
@@ -1066,7 +1068,7 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         mWatchSubscribe.setOnClickListener(v -> onSubscribeTapped());
-        mWatchShare.setOnClickListener(v -> shareCurrentVideo());
+        mWatchShare.setOnClickListener(v -> openShareSheet());
         // Save opens the same add/remove-from-playlist sheet as gear -> More -> Save to playlist.
         mWatchSave.setOnClickListener(v -> {
             if (!WatchActionFeedback.blockIfSignedOut(this, R.string.msg_sign_in_to_save)) {
@@ -2966,7 +2968,7 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         }
 
-        builder.setActions(java.util.Collections.singletonList(buildPlayPauseAction()));
+        builder.setActions(java.util.Arrays.asList(buildPlayPauseAction(), buildAudioOnlyAction()));
 
         // Android 12+ gesture navigation does NOT deliver onUserLeaveHint in time for the home
         // gesture, so the manual enterPipMode() path never fires there (observed on the emulator:
@@ -3054,6 +3056,45 @@ public class MobilePlaybackActivity extends MobileActivity
         return new RemoteAction(icon, getString(labelRes), getString(labelRes), intent);
     }
 
+    /** NEWTUBE(pip-audio): the music-note PiP action - leave the picture, keep the audio. */
+    @RequiresApi(Build.VERSION_CODES.O)
+    private RemoteAction buildAudioOnlyAction() {
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+        PendingIntent intent = PendingIntent.getBroadcast(
+                this,
+                PIP_REQUEST_AUDIO_ONLY,
+                new Intent(ACTION_PIP_AUDIO_ONLY).setPackage(getPackageName()),
+                piFlags);
+        Icon icon = Icon.createWithResource(this, R.drawable.ic_player_pip_audio);
+        String label = getString(R.string.mobile_player_pip_audio_only);
+        return new RemoteAction(icon, label, label, intent);
+    }
+
+    /** Whether the PiP music button should act: pinned, a player exists, and playback hasn't ended. */
+    static boolean canSwitchToAudioFromPip(boolean inPip, boolean hasPlayer, boolean ended) {
+        return inPip && hasPlayer && !ended;
+    }
+
+    /**
+     * NEWTUBE(pip-audio): switch from system PiP to background audio-only playback, like
+     * YouTube's PiP music button. Disarm auto-enter first (a standing auto-enter flag would
+     * bounce the task straight back into PiP instead of letting it background), drop the
+     * video renderer via the same path Home with "Only audio" takes, then move the task
+     * back. The foreground service keeps the audio; returning restores the picture
+     * (onResume clears both the suppress flag and background-audio mode).
+     */
+    private void switchPipToBackgroundAudio() {
+        if (!canSwitchToAudioFromPip(mIsInPip, mExoPlayerController != null, mIsEnded)) {
+            return;
+        }
+        mSuppressAutoPip = true;
+        updatePipActions();
+        setBackgroundAudioMode(true);
+        logPip("audio-only from pip");
+        moveTaskToBack(true);
+    }
+
     /**
      * Push fresh PiP params to the system. In PiP this updates the play/pause action icon; OUTSIDE
      * PiP it keeps the standing auto-enter flag + aspect ratio + source rect current, which is what
@@ -3096,13 +3137,16 @@ public class MobilePlaybackActivity extends MobileActivity
                 if (intent != null && ACTION_PIP_TOGGLE.equals(intent.getAction())) {
                     togglePlayPause();
                     updatePipActions();
+                } else if (intent != null && ACTION_PIP_AUDIO_ONLY.equals(intent.getAction())) {
+                    switchPipToBackgroundAudio();
                 }
             }
         };
 
         // Internal-only broadcast; must be flagged not-exported on API 34+.
-        ContextCompat.registerReceiver(this, mPipReceiver,
-                new IntentFilter(ACTION_PIP_TOGGLE), ContextCompat.RECEIVER_NOT_EXPORTED);
+        IntentFilter filter = new IntentFilter(ACTION_PIP_TOGGLE);
+        filter.addAction(ACTION_PIP_AUDIO_ONLY);
+        ContextCompat.registerReceiver(this, mPipReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     private void unregisterPipReceiver() {
@@ -4430,6 +4474,11 @@ public class MobilePlaybackActivity extends MobileActivity
             addMenuRow(content, sheet, R.drawable.ic_player_pip, R.string.mobile_player_pip,
                     null, false, this::enterPipFromMenu);
         }
+        // NEWTUBE(loop): one-tap loop of this video (repeat-one), the everyday form of the
+        // Repeat-mode picker in More below.
+        boolean loopOn = PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_ONE;
+        addMenuRow(content, sheet, R.drawable.ic_player_repeat, R.string.mobile_player_loop,
+                stateLabel(loopOn), false, this::toggleLoopMode);
         // NEWTUBE(chapters): the quiet current-chapter line under the video, toggled here in the
         // player's own settings (on by default). It applies the next time the controls hide.
         boolean chapterLabelOn = PlayerOverlayPrefs.isChapterLabelOn(this);
@@ -4840,6 +4889,16 @@ public class MobilePlaybackActivity extends MobileActivity
     private boolean isShuffling() {
         return PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_SHUFFLE
                 || QueuePlaybackMode.coversQueueOf(getVideo());
+    }
+
+    /** NEWTUBE(loop): toggle looping this video (repeat-one <-> repeat-all), mirroring toggleShuffleMode. */
+    private void toggleLoopMode() {
+        int mode = PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_ONE
+                ? PlayerConstants.PLAYBACK_MODE_ALL
+                : PlayerConstants.PLAYBACK_MODE_ONE;
+        PlayerData.instance(this).setPlaybackMode(mode);
+        // Reflect on the (hidden) repeat button state so the menus show the right mode next time.
+        setButtonState(R.id.action_repeat, mode);
     }
 
     private void toggleShuffleMode() {
@@ -8814,13 +8873,40 @@ public class MobilePlaybackActivity extends MobileActivity
         });
     }
 
-    private void shareCurrentVideo() {
+    /**
+     * NEWTUBE(share): the watch-page Share button offers the plain link and the
+     * at-current-time link - the timestamped one only where it means something (not on
+     * live, whose window moves).
+     */
+    private void openShareSheet() {
         Video video = getVideo();
         if (video == null || TextUtils.isEmpty(video.videoId)) {
             return;
         }
 
-        String url = "https://youtu.be/" + video.videoId;
+        cancelAutoHide();
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        LinearLayout content = createSheetContent();
+        addMenuRow(content, sheet, R.drawable.ic_watch_share,
+                R.string.mobile_watch_share_video, null, false,
+                () -> shareCurrentVideo(false));
+        if (!video.isLive) {
+            addMenuRow(content, sheet, R.drawable.ic_watch_share,
+                    R.string.mobile_watch_share_at_time, formatTime(currentPositionMs()), false,
+                    () -> shareCurrentVideo(true));
+        }
+        sheet.setContentView(sheetRoot(content));
+        showPlayerSheet(sheet);
+    }
+
+    private void shareCurrentVideo(boolean atCurrentTime) {
+        Video video = getVideo();
+        if (video == null || TextUtils.isEmpty(video.videoId)) {
+            return;
+        }
+
+        int positionSec = atCurrentTime && !video.isLive ? Utils.toSec(currentPositionMs()) : 0;
+        String url = Utils.convertToFullVideoUrl(video.videoId, positionSec).toString();
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
         intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.mobile_watch_share_subject));

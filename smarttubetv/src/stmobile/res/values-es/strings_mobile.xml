@@ -82,6 +82,8 @@
     <string name="mobile_watch_like">Me gusta</string>
     <string name="mobile_watch_dislike">No me gusta</string>
     <string name="mobile_watch_share">Compartir</string>
+    <string name="mobile_watch_share_video">Compartir video</string>
+    <string name="mobile_watch_share_at_time">Compartir en el tiempo actual</string>
     <string name="mobile_watch_share_subject">Mira este vídeo</string>
     <string name="mobile_watch_subscribe">Suscribirse</string>
     <string name="mobile_watch_subscribed">Suscrito</string>
@@ -97,6 +99,7 @@
     <string name="mobile_player_minimize">Minimizar</string>
     <string name="mobile_player_play">Reproducir</string>
     <string name="mobile_player_pause">Pausar</string>
+    <string name="mobile_player_pip_audio_only">Solo audio</string>
     <string name="mobile_player_replay">Volver a reproducir</string>
     <string name="mobile_player_fullscreen">Pantalla completa</string>
     <string name="mobile_player_quality">Calidad</string>
@@ -136,6 +139,7 @@
     <!-- Player menu -->
     <string name="mobile_menu_more">Más</string>
     <string name="mobile_menu_repeat">Modo de repetición</string>
+    <string name="mobile_player_loop">Repetir video</string>
     <string name="mobile_menu_shuffle">Aleatorio</string>
     <string name="mobile_menu_zoom">Zoom</string>
     <string name="mobile_menu_background">Reproducir en segundo plano</string>

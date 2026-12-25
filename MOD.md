@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11720).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11721).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,10 +43,10 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `f8413917c97d5b150a9efd782127e291a14fb47ca1042cb6b3b054a7efc1ec56` (arm64),
-`b7de3840fb24db8cef8641148ca1124d9d7c9f9c5e88be0ce82c18f42dd52e80` (universal).
-The `.mod` arm64 build is `4d827b4c35f50f914c4c25f8a05c88482dca1e9b617efffb2e10e636dd2a4062`.
-These are the code-11720 builds: clean version name `1.17.2`, fork updater, chapter
+SHA-256: `ec763aefe0da3d4165ab36e8706074f200adda06f3afa97a92b896d9bfb5322e` (arm64),
+`12c1b53faba4405274d1a2af767aa974f21bc72dcb9be1f6dd99a28bafee0573` (universal).
+The `.mod` arm64 build is `f1ae0f0c67ba7c1af32c252bbd7b6a17f43f3c4187d541d88c0d9b558218804a`.
+These are the code-11721 builds: clean version name `1.17.2`, fork updater, chapter
 capsule + update popup (see *In-app updates* below); earlier builds remain on their
 GitHub releases.
 
@@ -195,6 +195,12 @@ mode-changed/onStop pair finished the player. The switch now tags its own exit
 (`mPipAudioSwitchPending`, checked first in both callbacks, either order) and lands in
 background-audio instead; a genuine ✕/swipe dismiss still closes playback.
 
+Code 11721 (mod version + notes in the updater): manifests now label the newest entry
+`1.17.2-<code>` with this mod's own changelog lines (`docs/mod-releases/<code>.md`, via
+`--display-version`/`--mod-notes`) instead of upstream's plain-named 1.17.2 notes, and
+About/update subtitles show the build code (`1.17.2-11721`). The 11720 release's
+manifests were retroactively corrected the same way (`--version-code 11720`).
+
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 
 Build 1.17.1-keys (code 11703) verified over adb:
@@ -256,8 +262,8 @@ Publishing a build that installed copies will find:
 3. Generate both manifests and attach them to the GitHub release **in the same publish**:
 
    ```bash
-   python3 tools/update_manifest.py --tag v1.17.2-<code> --dist dist --out dist/newtube.json
-   python3 tools/update_manifest.py --tag v1.17.2-<code> --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
+   python3 tools/update_manifest.py --tag v1.17.2-<code> --display-version 1.17.2-<code> --mod-notes docs/mod-releases/<code>.md --mod-notes-es docs/mod-releases/<code>-es.md --dist dist --out dist/newtube.json
+   python3 tools/update_manifest.py --tag v1.17.2-<code> --display-version 1.17.2-<code> --mod-notes docs/mod-releases/<code>.md --mod-notes-es docs/mod-releases/<code>-es.md --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
    gh release create v1.17.2-<code> --target mod/keyboard-shortcuts dist/*.apk dist-mod/*.apk dist/newtube.json dist-mod/newtube-mod.json
    ```
 

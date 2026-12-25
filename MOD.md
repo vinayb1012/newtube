@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11717).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11718).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,12 +43,11 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `155ec992c1f0601e3291373041c7210e471d75b951c8499c07e09cbf69908524` (arm64),
-`c0b9a6aee57dbe34f647ff3006e62ed58eb7fa82cd6eb6c8b0417cf049a2b4c1` (universal).
-The `.mod` arm64 build is `12204a4f022b2eb8d74e5c00bc73fab960be1fab448b3bf33c5341a3bd92877d`.
-These are the code-11717 builds: clean version name `1.17.2`, fork updater, and the
-chapter capsule (see *In-app updates* below); earlier builds remain on their GitHub
-releases (`v1.17.2-keys`, `v1.17.2-keys-11715`, `v1.17.2-11716`).
+SHA-256: `8d1d1cdb6e4ca0444156fc5596f7173e7cf66709e80c30f3ee37c25ee8d6227a` (arm64),
+`890805f8527a5ca877644fc15cab0714822ed1f6eb1802a3e993945db5fa3be5` (universal).
+The `.mod` arm64 build is `ee0bb04efd20f54f54f58f9a25c1abcce70a036b546f2664bc56f5fb2348bae0`.
+These are the code-11718 builds: clean version name `1.17.2`, fork updater, chapter
+capsule (see *In-app updates* below); earlier builds remain on their GitHub releases.
 
 ## Side-by-side testing build
 
@@ -104,6 +103,20 @@ The title comes first; it is ellipsized when long so the value after it stays vi
 Toggle it in the **player's gear menu** (*Show current chapter*, with a *Chapter progress* row
 for the two modes) or in **Settings → Playback → Overlays**. It is hidden while the controls
 are up (the controls' own chapter row takes over), and in PiP/casting.
+
+### Fragmented bar, PiP audio, Share sheet, Loop
+
+- **Fragmented progress bar:** both the shown seek bar and the hidden-controls line are cut
+  into one segment per chapter (4dp gaps, 5dp while dragging — wider than YouTube's 2dp so
+  the fragmentation reads at a glance).
+- **PiP music button:** in picture-in-picture, the music-note action leaves the picture and
+  keeps only the audio (video renderer dropped, playback continues in the notification),
+  like YouTube's PiP button. Returning to the app restores the picture.
+- **Share sheet:** the watch-page **Share** button now offers *Share video* and *Share video
+  at current time* (the timestamped row carries the current position, e.g. `1:23`, and is
+  omitted for live streams) instead of always sharing the plain link.
+- **Loop video:** the gear sheet's *Loop video* row toggles looping this video
+  (repeat-one <-> repeat-all); the full Repeat-mode picker remains in Gear → More.
 
 ### Always-on progress line
 
@@ -161,6 +174,13 @@ upstream main `b00acbc` (2026-12-24): its only changes past v1.17.2 are discardi
 preloaded autoplay source whose format answer changed (`SourceStash`, with tests) and a
 netbench appbench update — no newer upstream release existed, so the base is v1.17.2 + those
 two commits. 11716 installs discover 11717 in-app.
+
+Code 11718 (PiP audio, fragmented bar, share sheet, loop): upstream had no new commits
+past `b00acbc` when checked (2026-12-25), so the base is unchanged. PiP gains a music-note
+*Only audio* action (drops the video renderer, keeps audio in the background service);
+the seek bar gaps widen to 4dp/5dp and the hidden progress line is segmented per chapter;
+watch-page Share offers plain vs. at-current-time links; the gear sheet gains a *Loop
+video* repeat-one toggle (full Repeat picker still in More).
 
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 

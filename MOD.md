@@ -317,3 +317,30 @@ build with the same signing key. From then on, updates install from within the a
 - `ui/playback/MobilePlaybackActivity.java` — player actions + the `?` sheet.
 - `ui/settings/PlayerPages.java` — the Settings toggle.
 - `res/layout/sheet_mobile_shortcuts.xml`, `item_mobile_shortcut.xml` — the `?` sheet.
+
+## Android TV flavor (sttv — Option B, 2026-12-25)
+
+- Package `io.github.aleixrodriala.arc.tv`, label NewTube, versionName `1.17.2`; versionCode
+  shares the mobile lineage (first TV build 11728). Build:
+  `./gradlew --no-daemon :smarttubetv:assembleSttvRelease -PmodSuffix=` (empty suffix = purple
+  icon, no applicationId change). Tests: `:smarttubetv:testSttvDebugUnitTest`.
+- **Option B**: a TV shell around the mobile UI. `sttv` reuses the stmobile java/res sources
+  (build.gradle `sourceSets`); its manifest is `src/sttv/AndroidManifest.xml` — a **synced copy**
+  of stmobile's manifest + leanback required, touchscreen not required, `LEANBACK_LAUNCHER` on
+  Splash, `android:banner`. **Keep that copy in sync when stmobile's manifest changes.**
+- **Cast receiver**: `MobileMainApplication` skips the receiver-roles-off migration when
+  `BuildConfig.FLAVOR` is `sttv`, and `AppDataSourceManager` shows the Remote control row when
+  the package ends `.tv`. Enable Settings → Remote control → device link; the pairing code
+  screen is the existing `MobileAddDeviceActivity`. The phone picker pairs via Lounge (Route B)
+  unchanged; quality stays delegated to the TV player's settings by design.
+- **Updater**: disabled in the `.tv` package (`manifestUrlsForPackage` returns empty; `check()`/
+  `checkIfDue()` early-return) until TV manifests exist. About still shows `1.17.2-<code>`.
+- Known rough edges (waipu stick testing): D-pad focus/highlight in the touch layouts is basic,
+  search uses the on-screen keyboard, the Auto Frame Rate row stays hidden.
+- **Option A (later)**: native Leanback TV UI. Upstream SmartTube (`smarttube` remote,
+  yuliskov/SmartTube master) still has the TV activities but on ExoPlayer2 (`PlaybackFragment`
+  ~1650 lines, `common.exoplayer.controller.*` — deleted here in the media3 migration), so
+  restoring means porting that fragment to the media3 engine (`Media3PlayerController` currently
+  lives in the stmobile sources) plus leanback deps. The files were briefly restored into
+  `src/sttv` on 2026-12-25 and parked again — refetch from `smarttube/master` when starting A.
+

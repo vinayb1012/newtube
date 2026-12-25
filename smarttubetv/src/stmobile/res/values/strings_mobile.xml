@@ -6,6 +6,8 @@
     <string name="mobile_player_minimize">Minimize</string>
     <string name="mobile_player_play">Play</string>
     <string name="mobile_player_pause">Pause</string>
+    <!-- PiP action: leave the picture, keep only the audio (like YouTube's PiP music button). -->
+    <string name="mobile_player_pip_audio_only">Only audio</string>
     <string name="mobile_player_replay">Replay</string>
     <string name="mobile_player_fullscreen">Toggle fullscreen</string>
     <string name="mobile_player_time_default" translatable="false">0:00</string>
@@ -43,6 +45,7 @@
     <string name="mobile_quality_auto_short">Auto</string>
     <string name="mobile_menu_repeat">Repeat mode</string>
     <string name="mobile_menu_shuffle">Shuffle</string>
+    <string name="mobile_player_loop">Loop video</string>
     <string name="mobile_menu_zoom">Zoom</string>
     <string name="mobile_menu_background">Play in background</string>
     <string name="mobile_menu_stats">Stats for nerds</string>
@@ -59,6 +62,8 @@
     <string name="mobile_watch_like">Like</string>
     <string name="mobile_watch_dislike">Dislike</string>
     <string name="mobile_watch_share">Share</string>
+    <string name="mobile_watch_share_video">Share video</string>
+    <string name="mobile_watch_share_at_time">Share video at current time</string>
     <string name="mobile_watch_copy_link_at_time">Copy link at current time</string>
     <string name="mobile_watch_copy_link">Copy link</string>
     <string name="mobile_watch_link_copied">Link copied</string>

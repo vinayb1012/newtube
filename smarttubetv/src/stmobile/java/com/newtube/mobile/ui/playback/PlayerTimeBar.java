@@ -43,7 +43,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * NEWTUBE(seek bar): the player's seek bar, drawn the way YouTube's is. The owner's verdict on
  * media3's bar with chapters: "so many steps and in big red" - a 3 dp track squeezed between the
  * times, cut by a black notch per chapter, under a 14 dp red dot. Measured on YouTube 21.18: a 2 dp
- * track that becomes 3 dp while dragging; chapters as 2 dp transparent gaps (3 dp while dragging); a
+ * track that becomes 3 dp while dragging; chapters as transparent gaps (NEWTUBE(fragmented chapters): a deliberate 4 dp, 5 dp while dragging - wider than YouTube's 2 dp so the fragmentation reads at a glance); a
  * 12 dp dot, 20 dp while dragging; played #FF0033 turning pink (#FF2791) over the last 40 dp before
  * the dot; white 70% buffered, white 20% unplayed. This bar keeps those proportions (the dragged dot
  * a little smaller) with a calmer buffered tone.
@@ -78,8 +78,9 @@ public class PlayerTimeBar extends View implements TimeBar {
 
     private static final float TRACK_DP = 2f;
     private static final float TRACK_DRAGGING_DP = 3f;
-    private static final float GAP_DP = 2f;
-    private static final float GAP_DRAGGING_DP = 3f;
+    /** Chapter gap at rest. NEWTUBE(fragmented chapters): wider than YouTube's 2dp so segments read clearly. */
+    private static final float GAP_DP = 4f;
+    private static final float GAP_DRAGGING_DP = 5f;
     private static final float SCRUBBER_DP = 12f;
     private static final float SCRUBBER_DRAGGING_DP = 18f;
     /** The pink tail of the played track, ending at the dot. */
@@ -517,7 +518,8 @@ public class PlayerTimeBar extends View implements TimeBar {
 
     /**
      * NEWTUBE(progress line): controls hidden, the played part as a light-red line along the
-     * video's bottom edge. It ignores the seek bar's inset padding, chapter gaps and dot (the
+     * video's bottom edge. It ignores the seek bar's inset padding and dot (chapter gaps are
+     * honored, NEWTUBE(fragmented chapters)) - the
      * view is full-bleed, with the shown bar's inset living in its padding): a quiet indicator,
      * not a control.
      */
@@ -533,11 +535,24 @@ public class PlayerTimeBar extends View implements TimeBar {
         float top = bottom - track;
         float playedX = xFor(mScrubbing ? mScrubPosition : mPosition, 0f, width);
 
-        mPaint.setColor(LINE_TRACK_COLOR);
-        canvas.drawRect(0f, top, width, bottom, mPaint);
-        if (playedX > 0f) {
-            mPaint.setColor(LINE_COLOR);
-            canvas.drawRect(0f, top, playedX, bottom, mPaint);
+        // NEWTUBE(fragmented chapters): cut at the chapter gaps (a touch narrower than the
+        // shown bar's, scaled to this 2dp line), so the bottom-edge line reads as one segment
+        // per chapter. A segment narrower than its gap vanishes; its neighbours' gaps remain.
+        float gap = dp(GAP_DP) * 0.75f;
+        int chapters = mChapterStarts.length;
+        for (int i = 0; i <= chapters; i++) {
+            float segmentLeft = i == 0 ? 0f : xFor(mChapterStarts[i - 1], 0f, width) + gap / 2f;
+            float segmentRight = i == chapters ? width : xFor(mChapterStarts[i], 0f, width) - gap / 2f;
+            if (segmentRight <= segmentLeft) {
+                continue;
+            }
+            mPaint.setColor(LINE_TRACK_COLOR);
+            canvas.drawRect(segmentLeft, top, segmentRight, bottom, mPaint);
+            float playedRight = Math.min(segmentRight, playedX);
+            if (segmentLeft < playedRight) {
+                mPaint.setColor(LINE_COLOR);
+                canvas.drawRect(segmentLeft, top, playedRight, bottom, mPaint);
+            }
         }
     }
 

@@ -263,6 +263,15 @@ android {
     }
 
     sourceSets {
+        // NEWTUBE(tv, Option B): sttv reuses the stmobile java/res sources; its manifest
+        // is src/sttv/AndroidManifest.xml, a synced copy of stmobile's + TV tweaks
+        // (leanback feature, LEANBACK_LAUNCHER, banner - see that file's header).
+        // MobileMainApplication/AppDataSourceManager exempt the .tv package from the
+        // phone's receiver-off rules.
+        sttv {
+            java.srcDirs += 'src/stmobile/java'
+            res.srcDirs = ['src/sttv/res', 'src/stmobile/res']
+        }
         // NEWTUBE(mod): the purple launcher icon, only for the -PmodSuffix build.
         if (project.hasProperty('modSuffix')) {
             getByName("release").res.srcDirs += "src/modIcon/res"
@@ -307,9 +316,12 @@ android {
     // more: https://proandroiddev.com/advanced-android-flavors-part-4-a-new-version-fc2ad80c01bb
     flavorDimensions "default"
 
-    // NEWTUBE(phone-only): the TV flavors (stbeta/ststable/stfdroid) are gone — see the
+    // NEWTUBE(phone-only): the old TV flavors (stbeta/ststable/stfdroid) are gone — see the
     // tv-legacy git tag for the last commit that built them. stmobile stays a (single)
     // flavor so its source set (src/stmobile/) keeps applying without a directory move.
+    // NEWTUBE(tv, 2026-12-25): sttv restored below as Option B — the mobile UI in a TV
+    // shell (leanback launcher + cast receiver on; see the sourceSets wiring). A native
+    // Leanback UI (Option A) would port upstream's TV activities to media3 in src/sttv.
     productFlavors {
         stmobile {
             // Brand-neutral, GitHub-verifiable applicationId (io.github.<user>.*) chosen so the
@@ -324,6 +336,15 @@ android {
             // existing test installs upgrade in place - and encodes the version:
             // 1.0.0 -> 10000, 1.0.1 -> 10001, 1.1.0 -> 10100, 2.0.0 -> 20000.
             versionCode 11727
+            versionName "1.17.2"
+        }
+        // NEWTUBE(tv): restored Android TV flavor. Own applicationId (coexists with the
+        // phone app, updates independently); same version lineage as stmobile.
+        sttv {
+            applicationId "io.github.aleixrodriala.arc.tv"
+            minSdk = 24
+            targetSdk = project.ext.targetSdkVersion
+            versionCode 11728
             versionName "1.17.2"
         }
     }
@@ -415,22 +436,33 @@ dependencies {
     // FormatItem/MediaTrack DTO layer is engine-neutral now). 1.10.1 needs compileSdk 35+
     // (we build against 37) and AGP 8.1+. Keep in sync with doubletapplayerview-media3.
     stmobileImplementation 'androidx.media3:media3-exoplayer:' + media3Version
+    sttvImplementation 'androidx.media3:media3-exoplayer:' + media3Version
     stmobileImplementation 'androidx.media3:media3-exoplayer-dash:' + media3Version
+    sttvImplementation 'androidx.media3:media3-exoplayer-dash:' + media3Version
     stmobileImplementation 'androidx.media3:media3-exoplayer-hls:' + media3Version
+    sttvImplementation 'androidx.media3:media3-exoplayer-hls:' + media3Version
     stmobileImplementation 'androidx.media3:media3-datasource-okhttp:' + media3Version
+    sttvImplementation 'androidx.media3:media3-datasource-okhttp:' + media3Version
     stmobileImplementation 'androidx.media3:media3-ui:' + media3Version
+    sttvImplementation 'androidx.media3:media3-ui:' + media3Version
     // Cronet leaf transport for the media path (H2/QUIC, like the legacy engine had): our copy of
     // media3's CronetDataSource (player/cronet) on the embedded Cronet engine that :sharedutils
     // ships (CronetManager). The media3-datasource-cronet artifact is not used: F-Droid rejects the
     // Play Services provider it declares, which the app never loaded.
     stmobileImplementation 'org.chromium.net:cronet-api:' + cronetApiVersion
+    sttvImplementation 'org.chromium.net:cronet-api:' + cronetApiVersion
     // Compile-time-only annotations the copied CronetDataSource carries (media3 does the same).
     stmobileCompileOnly 'com.google.errorprone:error_prone_annotations:2.48.0'
+    sttvCompileOnly 'com.google.errorprone:error_prone_annotations:2.48.0'
     stmobileCompileOnly 'org.checkerframework:checker-qual:3.43.0'
+    sttvCompileOnly 'org.checkerframework:checker-qual:3.43.0'
     stmobileImplementation dependencies.project(':doubletapplayerview-media3')
+    sttvImplementation dependencies.project(':doubletapplayerview-media3')
     stmobileImplementation dependencies.project(':sabr-media3')
+    sttvImplementation dependencies.project(':sabr-media3')
     // NEWTUBE(update-flow): the phone's update sheet drives the updater directly (AppUpdates)
     stmobileImplementation dependencies.project(':appupdatechecker2')
+    sttvImplementation dependencies.project(':appupdatechecker2')
 
     //////// END PLAYER ENGINE //////////
 

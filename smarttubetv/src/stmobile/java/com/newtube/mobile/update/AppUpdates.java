@@ -164,6 +164,9 @@ public final class AppUpdates implements AppUpdateCheckerListener {
 
     /** NEWTUBE(fork-updater): the .mod test build follows its own manifest; everything else the plain one. */
     static String[] manifestUrlsForPackage(String packageName, String[] plainUrls) {
+        if (packageName != null && packageName.endsWith(".tv")) {
+            return new String[0]; // NEWTUBE(tv): no TV manifest yet - updater disabled in the TV flavor
+        }
         return packageName != null && packageName.endsWith(".mod")
                 ? new String[] {MOD_MANIFEST_URL}
                 : plainUrls;
@@ -203,7 +206,7 @@ public final class AppUpdates implements AppUpdateCheckerListener {
      * version shows up as the You tab's row and dot; nothing else is said.
      */
     public void checkIfDue(String reason) {
-        if (!BuildConfig.IN_APP_UPDATES) {
+        if (!BuildConfig.IN_APP_UPDATES || mManifestUrls.length == 0) {
             return; // store build (-Pfdroid): the store delivers updates, nothing is checked
         }
 
@@ -277,7 +280,7 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     }
 
     public void check() {
-        if (mPhase == Phase.CHECKING || mPhase == Phase.DOWNLOADING) {
+        if (mPhase == Phase.CHECKING || mPhase == Phase.DOWNLOADING || mManifestUrls.length == 0) {
             return;
         }
 

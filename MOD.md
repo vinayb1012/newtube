@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11723).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11724).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,12 +43,13 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `14d9dd95b7ac67fad54d7c2e530d23607a1eab7f8669e888acad98af36045682` (arm64),
-`ff19d83a1ee2cdf6ed255b9fddab839eb6798bb7f23f9ef874119a65c2590669` (universal).
-The `.mod` arm64 build is `30a34b8d2f627e62425b92fec3a90057be864b5736ef71f571150fe037cd4d03`.
-These are the code-11723 builds: clean version name `1.17.2`, fork updater, chapter
-capsule + update popup (see *In-app updates* below); earlier builds remain on their
-GitHub releases.
+SHA-256: `ffc8f19f9e725b3c54160ba20ebc2cd1449004bc1cdfc1fe11f5acf7b85d0c4c` (arm64),
+`518da9fc5a4a27b0ade9702eb5d7420496f18346d23260862baada0835e800cd` (universal).
+The `.mod` arm64 build is `a083feefad8014248baad286dbb25e5d2b33ad16915502b85a40a04503db5318`.
+These are the code-11724 builds (bump-only over 11723, published to verify the
+update popup fires on a cold launch): clean version name `1.17.2`, fork updater,
+chapter capsule + update popup (see *In-app updates* below); earlier builds remain on
+their GitHub releases.
 
 ## Side-by-side testing build
 
@@ -217,6 +218,9 @@ re-checks on open), and Browse retries the popup when its window gains focus - t
 cases where a check answered before Browse registered or focused. Also adds the gear
 sheet's *Only audio* toggle: drops the video track in the foreground (texture hidden),
 survives resume, disarms auto-PiP while on, hidden while casting.
+
+Code 11724: bump-only verification build for the popup fix (identical code to 11723
+apart from versionCode).
 
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 

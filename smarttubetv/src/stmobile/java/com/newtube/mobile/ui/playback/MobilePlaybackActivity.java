@@ -404,6 +404,14 @@ public class MobilePlaybackActivity extends MobileActivity
      */
     private boolean mPipDismissPending;
     /**
+     * NEWTUBE(pip-audio): set by the PiP music button before it sends the task to the back.
+     * That exit looks exactly like a dismissal to the mode-changed/onStop pair (no resume
+     * ever comes), so both check this first and land in background-audio instead of
+     * finishing. Stays set through both callbacks (either order); cleared on resume and
+     * on (re-)entering PiP.
+     */
+    private boolean mPipAudioSwitchPending;
+    /**
      * Requested orientation captured when a PiP stint began, restored when it ends;
      * {@link #ORIENTATION_NONE} when there was nothing to restore.
      *
@@ -1512,6 +1520,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         // The PiP exit ended in the fullscreen UI, so it was an expand, not a dismiss.
         mPipDismissPending = false;
+        mPipAudioSwitchPending = false;
         mPipLayoutHold = mIsInPip || mPipEnterPending; // the real window's config is in now
         mRoutedInWhileLeaving = false; // NEWTUBE(link-while-playing): the routed-in open is in front
         // Re-enable the video track BEFORE any texture reattach below, so the first frame comes
@@ -1646,7 +1655,14 @@ public class MobilePlaybackActivity extends MobileActivity
         // Going to the background right after leaving PiP mode, without the fullscreen UI ever
         // resuming: the user dismissed the PiP window. Close the video for real (see
         // mPipDismissPending) instead of falling through into background-audio mode.
-        if (mPipDismissPending) {
+        if (mPipAudioSwitchPending) {
+            // NEWTUBE(pip-audio): the music button sent us to the background - keep the audio
+            // playing (service + dropped renderer), do not finish like a dismissal. The flag
+            // is cleared on resume/PiP-entry, not here: the mode-changed callback may still
+            // be to come, and it must see it too.
+            mPipDismissPending = false;
+            setBackgroundAudioMode(true);
+        } else if (mPipDismissPending) {
             mPipDismissPending = false;
             finishFromPipDismiss();
             return;
@@ -3088,11 +3104,17 @@ public class MobilePlaybackActivity extends MobileActivity
         if (!canSwitchToAudioFromPip(mIsInPip, mExoPlayerController != null, mIsEnded)) {
             return;
         }
+        // Tag the exit as ours BEFORE the task moves: mode-changed(false) + onStop would
+        // otherwise read it as a PiP dismissal and finish the player (the original bug -
+        // window closed, audio stopped). Cleared again if the move itself refuses.
+        mPipAudioSwitchPending = true;
         mSuppressAutoPip = true;
         updatePipActions();
         setBackgroundAudioMode(true);
         logPip("audio-only from pip");
-        moveTaskToBack(true);
+        if (!moveTaskToBack(true)) {
+            mPipAudioSwitchPending = false;
+        }
     }
 
     /**
@@ -3190,6 +3212,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         if (isInPictureInPictureMode) {
             mPipDismissPending = false;
+            mPipAudioSwitchPending = false;
             MobileSheets.setPlayerShown(false, false); // the screen under PiP keeps its bars
             // A forced orientation must not survive into the pinned task - it wedges the window
             // there permanently (see mPrePipOrientation). Done here rather than in enterPipMode()
@@ -3217,6 +3240,13 @@ public class MobilePlaybackActivity extends MobileActivity
             SystemPipBridge.onPipEnded();
             if (mExoPlayerController != null) {
                 mExoPlayerController.clearSmallWindowViewport("pip-exit");
+            }
+            if (mPipAudioSwitchPending) {
+                // NEWTUBE(pip-audio): our own music-button exit, in either callback order.
+                // Neither expand nor dismiss: skip the fullscreen restore below (onStop is
+                // next and drops to background audio); the video-only layout stays until then.
+                mPipDismissPending = false;
+                return;
             }
             // Dismiss vs expand: an expand always ends with onResume (which clears the flag); a
             // dismiss ends with onStop. On the older PiP shell the dismissal onStop ran BEFORE this

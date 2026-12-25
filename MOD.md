@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11719).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11720).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,10 +43,10 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `bc0d676f2c6549d13a3b94de8156bd9ec039973ee4b2a517b408e9be65d2961f` (arm64),
-`d4cbcc0bdc0cf0b4788286c5e4561bdaf98fed508e93f8708fb2ef0cc9494d4f` (universal).
-The `.mod` arm64 build is `3dad3d0b3102c0f2953ba3bcc6ecb44a72b701d074e845a126c74331320c4192`.
-These are the code-11719 builds: clean version name `1.17.2`, fork updater, chapter
+SHA-256: `f8413917c97d5b150a9efd782127e291a14fb47ca1042cb6b3b054a7efc1ec56` (arm64),
+`b7de3840fb24db8cef8641148ca1124d9d7c9f9c5e88be0ce82c18f42dd52e80` (universal).
+The `.mod` arm64 build is `4d827b4c35f50f914c4c25f8a05c88482dca1e9b617efffb2e10e636dd2a4062`.
+These are the code-11720 builds: clean version name `1.17.2`, fork updater, chapter
 capsule + update popup (see *In-app updates* below); earlier builds remain on their
 GitHub releases.
 
@@ -188,6 +188,12 @@ the existing update sheet opens unprompted — once per version (opening marks i
 Cold launches use a 5-minute check fuse so a release published since the last session
 pops on that opening; resume checks keep the hour. No popup over the fullscreen player
 or the docked mini-player, and none with Notify off.
+
+Code 11720 (PiP audio fix): the PiP music button only closed the window and stopped the
+video — its `moveTaskToBack` exit was indistinguishable from a PiP dismissal, so the
+mode-changed/onStop pair finished the player. The switch now tags its own exit
+(`mPipAudioSwitchPending`, checked first in both callbacks, either order) and lands in
+background-audio instead; a genuine ✕/swipe dismiss still closes playback.
 
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 

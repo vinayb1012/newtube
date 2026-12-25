@@ -157,7 +157,10 @@ public final class SettingsPages {
     }
 
     private static String versionLine(Context context) {
-        return context.getString(R.string.app_name) + " " + AppInfoHelpers.getAppVersionName(context);
+        // NEWTUBE(mod-version): include the build code so mod builds read apart from official
+        // ones in About (the versionName alone is plain "1.17.2", like upstream's).
+        return context.getString(R.string.app_name) + " " + AppInfoHelpers.getAppVersionName(context)
+                + "-" + AppInfoHelpers.getAppVersionCode(context);
     }
 
     private static Page about(Context context) {

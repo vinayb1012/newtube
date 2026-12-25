@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11721).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11722).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,10 +43,10 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `ec763aefe0da3d4165ab36e8706074f200adda06f3afa97a92b896d9bfb5322e` (arm64),
-`12c1b53faba4405274d1a2af767aa974f21bc72dcb9be1f6dd99a28bafee0573` (universal).
-The `.mod` arm64 build is `f1ae0f0c67ba7c1af32c252bbd7b6a17f43f3c4187d541d88c0d9b558218804a`.
-These are the code-11721 builds: clean version name `1.17.2`, fork updater, chapter
+SHA-256: `8d5993f7ee24e2a12524b57b0aec39bd1fb50fd9cae9775f4de7934d1b27b5a5` (arm64),
+`9ade92bad905c2d0589596cfd4b4573f92195f49b7f83120e82306b643a7d285` (universal).
+The `.mod` arm64 build is `a0193c2ecd4879cb9cdbf7eb4c0bbcdf3fc9a595e0c719df7febe6d904c57696`.
+These are the code-11722 builds: clean version name `1.17.2`, fork updater, chapter
 capsule + update popup (see *In-app updates* below); earlier builds remain on their
 GitHub releases.
 
@@ -112,7 +112,8 @@ are up (the controls' own chapter row takes over), and in PiP/casting.
   the fragmentation reads at a glance).
 - **PiP music button:** in picture-in-picture, the music-note action leaves the picture and
   keeps only the audio (video renderer dropped, playback continues in the notification),
-  like YouTube's PiP button. Returning to the app restores the picture.
+  like YouTube's PiP button. Returning via the notification restores the picture full-screen; reopening the app
+from the launcher docks it as the in-app mini-player instead.
 - **Share sheet:** the watch-page **Share** button now offers *Share video* and *Share video
   at current time* (the timestamped row carries the current position, e.g. `1:23`, and is
   omitted for live streams) instead of always sharing the plain link.
@@ -200,6 +201,12 @@ Code 11721 (mod version + notes in the updater): manifests now label the newest 
 `--display-version`/`--mod-notes`) instead of upstream's plain-named 1.17.2 notes, and
 About/update subtitles show the build code (`1.17.2-11721`). The 11720 release's
 manifests were retroactively corrected the same way (`--version-code 11720`).
+
+Code 11722 (dock on reopen): after a PiP-audio switch (or "Only audio" Home), reopening
+the app left audio playing invisibly behind Browse. Browse gaining focus now docks the
+stopped background-audio player into the mini card (`dockBackgroundAudioToMini`:
+session-texture handoff + video track back at card size), so the player is visible
+minimized; the Splash launcher path is unchanged (pinned-only expand).
 
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 

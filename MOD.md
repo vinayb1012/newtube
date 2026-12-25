@@ -33,7 +33,7 @@ lets you add specific links). Shared links can also be sent to NewTube from the 
 | `NewTube_1.17.2_arm64-v8a.apk` | Almost every current tablet (recommended) |
 | `NewTube_1.17.2_universal.apk` | If unsure of the ABI (bigger) |
 
-Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11722).
+Package id: `io.github.aleixrodriala.arc`, version `1.17.2` (code 11723).
 Signed with the local key `newtube-mod.jks` (certificate SHA-256
 `22:E3:BF:B3:DA:05:39:1C:41:9D:44:B7:61:2B:51:5B:31:9E:29:E9:D9:3B:4E:19:0D:F5:61:F4:FE:1B:1B:BB`). This is **not** the official NewTube signing key, so Android will refuse
 to install it over an official NewTube install: uninstall the official app first (that also
@@ -43,10 +43,10 @@ deletes its sign-in token; sign in again with a code).
 adb install -r NewTube_1.17.2_arm64-v8a.apk
 ```
 
-SHA-256: `8d5993f7ee24e2a12524b57b0aec39bd1fb50fd9cae9775f4de7934d1b27b5a5` (arm64),
-`9ade92bad905c2d0589596cfd4b4573f92195f49b7f83120e82306b643a7d285` (universal).
-The `.mod` arm64 build is `a0193c2ecd4879cb9cdbf7eb4c0bbcdf3fc9a595e0c719df7febe6d904c57696`.
-These are the code-11722 builds: clean version name `1.17.2`, fork updater, chapter
+SHA-256: `14d9dd95b7ac67fad54d7c2e530d23607a1eab7f8669e888acad98af36045682` (arm64),
+`ff19d83a1ee2cdf6ed255b9fddab839eb6798bb7f23f9ef874119a65c2590669` (universal).
+The `.mod` arm64 build is `30a34b8d2f627e62425b92fec3a90057be864b5736ef71f571150fe037cd4d03`.
+These are the code-11723 builds: clean version name `1.17.2`, fork updater, chapter
 capsule + update popup (see *In-app updates* below); earlier builds remain on their
 GitHub releases.
 
@@ -113,7 +113,9 @@ are up (the controls' own chapter row takes over), and in PiP/casting.
 - **PiP music button:** in picture-in-picture, the music-note action leaves the picture and
   keeps only the audio (video renderer dropped, playback continues in the notification),
   like YouTube's PiP button. Returning via the notification restores the picture full-screen; reopening the app
-from the launcher docks it as the in-app mini-player instead.
+from the launcher docks it as the in-app mini-player instead. The gear sheet's
+  *Only audio* row does the same thing without leaving the player: video off, only
+  audio streams (data saving), restored on toggle-off.
 - **Share sheet:** the watch-page **Share** button now offers *Share video* and *Share video
   at current time* (the timestamped row carries the current position, e.g. `1:23`, and is
   omitted for live streams) instead of always sharing the plain link.
@@ -207,6 +209,14 @@ the app left audio playing invisibly behind Browse. Browse gaining focus now doc
 stopped background-audio player into the mini card (`dockBackgroundAudioToMini`:
 session-texture handoff + video track back at card size), so the player is visible
 minimized; the Splash launcher path is unchanged (pinned-only expand).
+
+Code 11723 (popup reliability + in-app Only audio): cold launches now always re-check
+(launch window 0, once per process) instead of inheriting the last manual check's
+throttle, the popup guard accepts a persisted unseen update in IDLE state (the sheet
+re-checks on open), and Browse retries the popup when its window gains focus - the
+cases where a check answered before Browse registered or focused. Also adds the gear
+sheet's *Only audio* toggle: drops the video track in the foreground (texture hidden),
+survives resume, disarms auto-PiP while on, hidden while casting.
 
 ## Verified on the tablet (OnePlus OPD2514, Android 17)
 

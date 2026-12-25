@@ -6784,6 +6784,31 @@ public class MobilePlaybackActivity extends MobileActivity
         return true;
     }
 
+    /** Stopped with only audio playing (PiP music button / "Only audio" Home): see dockBackgroundAudioToMini. */
+    boolean isBackgroundAudioStopped() {
+        return mBackgroundAudioMode && mIsStopped && !mIsInPip;
+    }
+
+    /**
+     * NEWTUBE(pip-audio): dock this stopped background-audio player into the in-app mini
+     * card when the user reopens the app, instead of leaving audio playing invisibly
+     * behind Browse. The resumed host adopts the session texture (the codec's surface
+     * never changes); the video track comes back at card size and playback never stops.
+     */
+    boolean dockBackgroundAudioToMini() {
+        if (!isBackgroundAudioStopped() || mPipEnterPending || MiniPlayerBridge.isActive()) {
+            return false;
+        }
+        if (!prepareMiniPlayerHandoff(false)) {
+            return false;
+        }
+        setBackgroundAudioMode(false);
+        // The host is already in front, so (like minimizeForNavigation) this player can
+        // leave the logical back stack right away; Browse's card shows it from here.
+        getViewManager().removeTop(this);
+        return true;
+    }
+
     /** X tapped on the Browse mini bar: stop playback and quietly retire this hidden activity. */
     void closeFromMiniPlayer() {
         if (mPresenter != null) {

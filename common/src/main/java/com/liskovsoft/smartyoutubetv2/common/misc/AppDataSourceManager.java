@@ -46,7 +46,8 @@ public class AppDataSourceManager {
         // NEWTUBE(settings): no "Remote control" on the phone - it turns THIS device into a receiver
         // other phones control (a foreground service listening in the background), a TV role. The
         // phone's own remote role is the cast button. MobileMainApplication turns it off once.
-        if (!PhoneUi.isEnabled()) {
+        // Exception: the sttv flavor (mobile UI on a TV stick, package ...arc.tv) is a receiver.
+        if (!PhoneUi.isEnabled() || context.getPackageName().endsWith(".tv")) {
             settingItems.add(new SettingsItem(
                     context.getString(R.string.settings_remote_control), () -> RemoteControlSettingsPresenter.instance(context).show(), R.drawable.settings_cast));
         }

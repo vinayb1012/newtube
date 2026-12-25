@@ -262,7 +262,10 @@ public class MobileMainApplication extends MainApplication {
         // refresh mode per video, and "Remote control" keeps a foreground service listening so
         // other devices can drive this one - both TV roles. Their Settings rows are gone on the
         // phone (AppDataSourceManager), so an install that had either on could never turn it off.
-        if (!migrations.getBoolean("tv_receiver_roles_off", false)) {
+        // Exempt: the sttv flavor (mobile UI on a TV stick) IS a cast receiver - its
+        // Remote control row is shown (AppDataSourceManager checks the .tv package).
+        if (!migrations.getBoolean("tv_receiver_roles_off", false)
+                && !"sttv".equals(com.liskovsoft.smartyoutubetv2.tv.BuildConfig.FLAVOR)) {
             PlayerData.instance(this).setAfrEnabled(false);
             com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData remote =
                     com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData.instance(this);

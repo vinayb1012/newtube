@@ -10,6 +10,7 @@ import android.speech.SpeechRecognizer;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -624,8 +625,38 @@ public class MobileSearchActivity extends MobileActivity
         mSearchInput.removeCallbacks(mSuggestReload);
         mSuggestGeneration++; // Suggestions already on their way must not cover the results.
         hideKeyboard();
-        clearSearchFocus(mSearchInput, findViewById(R.id.mobile_search_root));
+        // NEWTUBE(search-focus): with a hardware keyboard, KEEP the field focused instead
+        // of dropping focus to the Back button - otherwise the next typed query goes
+        // nowhere (and Enter "clicks" Back) until the field is tapped again. That is why
+        // a second search in this screen failed while a fresh one from Home (which
+        // auto-focuses) worked. Touch-only keeps the clear-focus behavior above.
+        boolean hardwareKeyboard = hasHardwareKeyboard();
+        NetPath.log("search-dismiss hardwareKeyboard=" + (hardwareKeyboard ? "y" : "n"));
+        if (hardwareKeyboard) {
+            mSearchInput.requestFocus();
+        } else {
+            clearSearchFocus(mSearchInput, findViewById(R.id.mobile_search_root));
+        }
         mSuggestions.setVisibility(View.GONE);
+    }
+
+    /** A real (non-virtual) keyboard is attached - ADB injection and soft IMEs don't count. */
+    private boolean hasHardwareKeyboard() {
+        for (int deviceId : InputDevice.getDeviceIds()) {
+            InputDevice device = InputDevice.getDevice(deviceId);
+            if (device != null && isHardwareKeyboard(device.getKeyboardType(),
+                    device.isVirtual(), device.getSources())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean isHardwareKeyboard(int keyboardType, boolean virtual, int sources) {
+        // Full-bits equality, not a mask-any check: SOURCE_KEYBOARD and SOURCE_DPAD share
+        // the SOURCE_CLASS_BUTTON bit, so & != 0 would let gamepads/remotes count.
+        return !virtual && keyboardType != InputDevice.KEYBOARD_TYPE_NONE
+                && (sources & InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD;
     }
 
     static void clearSearchFocus(EditText input, View root) {
@@ -650,6 +681,13 @@ public class MobileSearchActivity extends MobileActivity
 
         if (mPresenter != null) {
             mPresenter.onViewResumed();
+        }
+        // NEWTUBE(search-focus): returning from a channel/video with a hardware keyboard
+        // attached, give the field its focus back so typing continues the search instead
+        // of being lost (see dismissSuggestions). No soft keyboard is forced: with a
+        // hardware keyboard the IME stays hidden anyway.
+        if (hasHardwareKeyboard() && !TextUtils.isEmpty(mSearchInput.getText())) {
+            mSearchInput.requestFocus();
         }
         // Last-resumed host wins: a video opened from these results minimizes back onto them.
         MiniPlayerBridge.registerMiniHost(this);

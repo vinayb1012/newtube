@@ -1138,8 +1138,15 @@ public class MobileBrowseActivity extends MobileActivity
     private static final long UPDATED_NOTICE_DELAY_MS = 1_000;
     private final AppUpdates.Listener mUpdatesListener = this::onUpdatesChanged;
     /** Home back in front for a few seconds: the quiet update check, if the last one is old. */
+    private boolean mUpdateLaunchChecked;
     private final Runnable mUpdateCheckIfDue = () -> {
-        AppUpdates.instance(this).checkIfDue("resume");
+        // NEWTUBE(update-popup): the first resume of a cold process is the launch check
+        // (always re-checks). The Application-level launch check never arrives on mobile -
+        // SplashPresenter.checkForUpdates() has no caller - so this resume is the only
+        // launch trigger, and it must not inherit the resume hour anchored to the last
+        // manual check. Later resumes keep the hourly window.
+        AppUpdates.instance(this).checkIfDue(mUpdateLaunchChecked ? "resume" : "launch");
+        mUpdateLaunchChecked = true;
         maybeShowUpdatePopup();
     };
     /** After the first paint of a return, and not for a screen the user only passes through. */

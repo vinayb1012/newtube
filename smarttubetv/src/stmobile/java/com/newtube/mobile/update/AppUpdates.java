@@ -76,6 +76,12 @@ public final class AppUpdates implements AppUpdateCheckerListener {
      * kept the app in memory: only Check for updates found it.
      */
     private static final long AUTO_CHECK_MS = 60 * 60 * 1_000L;
+    /**
+     * NEWTUBE(update-popup): a cold launch checks on this shorter fuse (the manifest is ~2 KB),
+     * so an update published since the last session pops its sheet on this opening instead of
+     * waiting out the resume hour. Resume checks keep {@link #AUTO_CHECK_MS}.
+     */
+    private static final long LAUNCH_CHECK_MS = 5 * 60 * 1_000L;
     /** An automatic check that got no answer is not retried sooner than this in one run. */
     private static final long AUTO_RETRY_MS = 5 * 60 * 1_000L;
     /** A user check joins an automatic one still waiting for its answer if it is younger than this. */
@@ -210,7 +216,8 @@ public final class AppUpdates implements AppUpdateCheckerListener {
         long lastAnswerAt = mPrefs.getLong(KEY_CHECKED_AT, 0);
         long now = SystemClock.elapsedRealtime();
 
-        if (!isAutoCheckDue(System.currentTimeMillis(), lastAnswerAt, now, mAutoCheckAtMs)) {
+        long windowMs = "launch".equals(reason) ? LAUNCH_CHECK_MS : AUTO_CHECK_MS;
+        if (!isAutoCheckDue(System.currentTimeMillis(), lastAnswerAt, now, mAutoCheckAtMs, windowMs)) {
             return;
         }
 
@@ -231,9 +238,14 @@ public final class AppUpdates implements AppUpdateCheckerListener {
      * went out in this run (elapsedRealtime, 0 = none) in the last {@link #AUTO_RETRY_MS}.
      */
     static boolean isAutoCheckDue(long nowMs, long lastAnswerAtMs, long nowElapsedMs, long lastAutoCheckElapsedMs) {
+        return isAutoCheckDue(nowMs, lastAnswerAtMs, nowElapsedMs, lastAutoCheckElapsedMs, AUTO_CHECK_MS);
+    }
+
+    static boolean isAutoCheckDue(long nowMs, long lastAnswerAtMs, long nowElapsedMs,
+            long lastAutoCheckElapsedMs, long windowMs) {
         long sinceAnswer = nowMs - lastAnswerAtMs;
 
-        if (lastAnswerAtMs > 0 && sinceAnswer >= 0 && sinceAnswer < AUTO_CHECK_MS) {
+        if (lastAnswerAtMs > 0 && sinceAnswer >= 0 && sinceAnswer < windowMs) {
             return false;
         }
 
@@ -463,6 +475,11 @@ public final class AppUpdates implements AppUpdateCheckerListener {
 
     public String getInstalledVersionName() {
         return mInstalledName;
+    }
+
+    /** Whether automatic (quiet) update checks are on - the gate for the launch popup. */
+    public boolean isUpdateCheckEnabled() {
+        return mChecker.isUpdateCheckEnabled();
     }
 
     /**

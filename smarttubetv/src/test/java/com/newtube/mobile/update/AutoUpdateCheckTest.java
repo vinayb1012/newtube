@@ -34,6 +34,13 @@ public class AutoUpdateCheckTest {
     }
 
     @Test
+    public void launchWindowIsShorterThanResumeWindow() {
+        assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 4 * MIN, UP, 0, 5 * MIN));
+        assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - 6 * MIN, UP, 0, 5 * MIN));
+        assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 6 * MIN, UP, 0));
+    }
+
+    @Test
     public void anUnansweredCheckIsNotRetriedWithinFiveMinutes() {
         assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 3 * 60 * MIN, UP, UP - 4 * MIN));
         assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - 3 * 60 * MIN, UP, UP - 5 * MIN));

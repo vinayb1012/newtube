@@ -283,6 +283,7 @@ public class MobileBrowseActivity extends MobileActivity
         AppUpdates.instance(this).addListener(mUpdatesListener);
         refreshUpdateBadge();
         mBottomNav.postDelayed(mAnnounceUpdateInstalled, UPDATED_NOTICE_DELAY_MS);
+        mBottomNav.postDelayed(mUpdatePopupCheck, UPDATED_NOTICE_DELAY_MS);
 
         // Android 13+ (targetSdk 35): POST_NOTIFICATIONS is a runtime permission - without it
         // the media-playback notification never shows on a fresh install. Ask plainly on every
@@ -1137,15 +1138,21 @@ public class MobileBrowseActivity extends MobileActivity
     private static final long UPDATED_NOTICE_DELAY_MS = 1_000;
     private final AppUpdates.Listener mUpdatesListener = this::onUpdatesChanged;
     /** Home back in front for a few seconds: the quiet update check, if the last one is old. */
-    private final Runnable mUpdateCheckIfDue = () -> AppUpdates.instance(this).checkIfDue("resume");
+    private final Runnable mUpdateCheckIfDue = () -> {
+        AppUpdates.instance(this).checkIfDue("resume");
+        maybeShowUpdatePopup();
+    };
     /** After the first paint of a return, and not for a screen the user only passes through. */
     private static final long UPDATE_CHECK_DELAY_MS = 3_000;
     private final Runnable mAnnounceUpdateInstalled = this::announceUpdateInstalled;
+    /** NEWTUBE(update-popup): an unseen update remembered from a previous session, shown once. */
+    private final Runnable mUpdatePopupCheck = this::maybeShowUpdatePopup;
     /** The You list's update row while it is built, so progress updates it in place. */
     @Nullable private View mYouUpdateRow;
 
     private void onUpdatesChanged() {
         refreshUpdateBadge();
+        maybeShowUpdatePopup();
 
         if (!mYouShowing) {
             return;
@@ -1206,6 +1213,33 @@ public class MobileBrowseActivity extends MobileActivity
                 subtitle.setText(appVersion);
                 break;
         }
+    }
+
+    /**
+     * NEWTUBE(update-popup): whether an unseen update should open its sheet unprompted right
+     * now. Once per version falls out of the seen-state: opening the sheet marks it seen, so
+     * Later/downloading never re-pops for a version the user has already been shown.
+     */
+    static boolean shouldAutoShowUpdatePopup(AppUpdates.Phase phase, boolean hasUnseenUpdate,
+            boolean notifyEnabled, boolean sheetShowing, boolean resumed, boolean miniActive) {
+        return notifyEnabled && hasUnseenUpdate && !sheetShowing && resumed && !miniActive
+                && (phase == AppUpdates.Phase.AVAILABLE || phase == AppUpdates.Phase.READY);
+    }
+
+    /**
+     * NEWTUBE(update-popup): open the update sheet on its own the first time an unseen update
+     * is found while this screen is in front - the launch/resume check's answer, or a state
+     * remembered from a previous session. Never over the fullscreen player (this screen has
+     * no window focus then) or the docked mini-player.
+     */
+    private void maybeShowUpdatePopup() {
+        AppUpdates updates = AppUpdates.instance(this);
+        if (!shouldAutoShowUpdatePopup(updates.getPhase(), updates.hasUnseenUpdate(),
+                updates.isUpdateCheckEnabled(), MobileUpdateActivity.isShowing(),
+                hasWindowFocus(), MiniPlayerBridge.isActive())) {
+            return;
+        }
+        MobileUpdateActivity.start(this);
     }
 
     /** First launch after an update this app installed: confirm it, with the notes one tap away. */
@@ -1996,6 +2030,7 @@ public class MobileBrowseActivity extends MobileActivity
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
         AppUpdates.instance(this).removeListener(mUpdatesListener);
         mBottomNav.removeCallbacks(mAnnounceUpdateInstalled);
+        mBottomNav.removeCallbacks(mUpdatePopupCheck);
 
         // Stop observing the cast session; the session itself outlives this screen by design.
         if (mCastSessionManager != null) {

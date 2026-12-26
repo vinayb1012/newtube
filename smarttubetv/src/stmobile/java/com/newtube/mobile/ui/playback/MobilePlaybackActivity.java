@@ -2009,6 +2009,7 @@ public class MobilePlaybackActivity extends MobileActivity
             {R.string.mobile_shortcut_keys_fullscreen, R.string.mobile_shortcut_action_fullscreen},
             {R.string.mobile_shortcut_keys_captions, R.string.mobile_shortcut_action_captions},
             {R.string.mobile_shortcut_keys_chapters, R.string.mobile_shortcut_action_chapters},
+            {R.string.mobile_shortcut_keys_chapter_overlay, R.string.mobile_shortcut_action_chapter_overlay},
             {R.string.mobile_shortcut_keys_loop, R.string.mobile_shortcut_action_loop},
             {R.string.mobile_shortcut_keys_download, R.string.mobile_shortcut_action_download},
             {R.string.mobile_shortcut_keys_media, R.string.mobile_shortcut_action_play},
@@ -2115,6 +2116,11 @@ public class MobilePlaybackActivity extends MobileActivity
                 return true;
             case KeyboardShortcuts.ACTION_DOWNLOAD:
                 onDownloadTapped();
+                return true;
+            case KeyboardShortcuts.ACTION_CHAPTER_OVERLAY:
+                // Capsule only - the seek-bar chapter line has its own gear/Settings toggle.
+                PlayerOverlayPrefs.setChapterLabelOn(this, !PlayerOverlayPrefs.isChapterLabelOn(this));
+                updateChapterLabel(currentPositionMs());
                 return true;
             case KeyboardShortcuts.ACTION_CHAPTER_PREV:
                 seekChapter(-1);
@@ -4608,6 +4614,15 @@ public class MobilePlaybackActivity extends MobileActivity
                             : R.string.mobile_settings_chapter_progress_percent),
                     false, () -> PlayerOverlayPrefs.setChapterInfoTimeLeft(this, !timeLeft));
         }
+        // NEWTUBE(chapters): the seek-bar chapter title line, independent of the capsule
+        // above (and of the h key). On by default; applies immediately.
+        boolean seekBarChapterOn = PlayerOverlayPrefs.isSeekBarChapterOn(this);
+        addMenuRow(content, sheet, R.drawable.ic_settings_playback,
+                R.string.mobile_settings_seekbar_chapter, stateLabel(seekBarChapterOn), false,
+                () -> {
+                    PlayerOverlayPrefs.setSeekBarChapterOn(this, !seekBarChapterOn);
+                    updateChapterButton(currentPositionMs());
+                });
         addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.mobile_menu_more,
                 null, true, this::openPlayerMoreMenu);
 
@@ -7602,6 +7617,12 @@ public class MobilePlaybackActivity extends MobileActivity
      */
     private void updateChapterButton(long positionMs) {
         if (mChapterButton == null) {
+            return;
+        }
+
+        if (!PlayerOverlayPrefs.isSeekBarChapterOn(this)) {
+            mChapterButtonIndex = -1;
+            mChapterButton.setVisibility(View.GONE);
             return;
         }
 

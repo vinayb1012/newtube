@@ -175,6 +175,10 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_chapter_label_summary),
                 () -> PlayerOverlayPrefs.isChapterLabelOn(context),
                 on -> PlayerOverlayPrefs.setChapterLabelOn(context, on)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_seekbar_chapter),
+                context.getString(R.string.mobile_settings_seekbar_chapter_summary),
+                () -> PlayerOverlayPrefs.isSeekBarChapterOn(context),
+                on -> PlayerOverlayPrefs.setSeekBarChapterOn(context, on)));
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_chapter_progress))
                 .option(context.getString(R.string.mobile_settings_chapter_progress_time), 0)
                 .option(context.getString(R.string.mobile_settings_chapter_progress_percent), 1)

@@ -38,6 +38,12 @@ public class KeyboardShortcutsTest {
     }
 
     @Test
+    public void chapterOverlayKey() {
+        // h toggles the capsule only; the seek-bar line is gear/Settings business.
+        assertEquals(KeyboardShortcuts.ACTION_CHAPTER_OVERLAY, action(KeyEvent.KEYCODE_H));
+    }
+
+    @Test
     public void chapterKeys() {
         assertEquals(KeyboardShortcuts.ACTION_CHAPTER_PREV,
                 action(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.META_SHIFT_ON));

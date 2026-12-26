@@ -129,6 +129,11 @@ from the launcher docks it as the in-app mini-player instead. The gear sheet's
   restarts the current chapter when more than 3 seconds into it.
 - **`r` loop / `d` download keys (11729):** `r` toggles loop for this video (same path
   as the gear row), `d` opens the download options (same path as the download pill).
+- **`h` chapter capsule key (11731):** toggles only the quiet capsule under the video
+  (`PlayerOverlayPrefs.isChapterLabelOn`, same pref as its gear/Settings rows).
+- **Seek-bar chapter line toggle (11731):** the chapter title above the seek bar is
+  always on by default and independent of `h`; toggled by a gear-sheet row and a
+  Settings → Player row (`isSeekBarChapterOn`), applying immediately.
 
 ### Always-on progress line
 

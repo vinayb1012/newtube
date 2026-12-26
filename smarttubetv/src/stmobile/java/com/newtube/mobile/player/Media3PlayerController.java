@@ -49,7 +49,8 @@ import java.util.function.Supplier;
  * {@link #openSabr} only fires for SABR-only responses - it falls back to the LQ URL list when
  * present, else surfaces a source error into the normal reload path.</p>
  */
-public class Media3PlayerController implements Player.Listener {
+public class Media3PlayerController implements Player.Listener,
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.LiveStateProvider {
     private static final String TAG = Media3PlayerController.class.getSimpleName();
 
     /**
@@ -950,6 +951,58 @@ public class Media3PlayerController implements Player.Listener {
     // ---------------------------------------------------------------------------------
     // Wiring
     // ---------------------------------------------------------------------------------
+
+    // NEWTUBE(tv): LiveStateProvider (upstream ExoPlayerController semantics) for the
+    // TV glue's live seek-bar math; the phone UI does not consume it.
+    @Override
+    public boolean isSeekBlocked() {
+        return false;
+    }
+
+    @Override
+    public long getLiveDurationMs() {
+        Video video = mVideo != null ? mVideo.get() : null;
+        return video != null ? video.getLiveDurationMs() : -1;
+    }
+
+    @Override
+    public long getLiveStartMs() {
+        return 0;
+    }
+
+    /** NEWTUBE(tv): SABR is not implemented on the media3 engine (see class doc). */
+    public boolean refreshSabr(MediaItemFormatInfo formatInfo) {
+        return false;
+    }
+
+    // NEWTUBE(tv): upstream ExoPlayerController delegates the restored TV playback
+    // fragment needs; media3-native equivalents.
+    public boolean isBuffering() {
+        return mPlayer != null && mPlayer.getPlaybackState() == Player.STATE_BUFFERING;
+    }
+
+    public int getProtocol() {
+        if (mPlayer == null) {
+            return com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PROTOCOL_NONE;
+        }
+        androidx.media3.common.MediaItem item = mPlayer.getCurrentMediaItem();
+        String mime = item != null && item.localConfiguration != null ? item.localConfiguration.mimeType : null;
+        if (androidx.media3.common.MimeTypes.APPLICATION_MPD.equals(mime)) {
+            return com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PROTOCOL_DASH;
+        }
+        if (androidx.media3.common.MimeTypes.APPLICATION_M3U8.equals(mime)) {
+            return com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PROTOCOL_HLS;
+        }
+        return com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PROTOCOL_NONE;
+    }
+
+    public long getBufferedPositionMs() {
+        return mPlayer != null ? mPlayer.getBufferedPosition() : -1;
+    }
+
+    public Throwable getUnthrownError() {
+        return null; // upstream surfaces SABR manifest errors here; media3 has none
+    }
 
     public void setPlayer(ExoPlayer player) {
         mPlayer = player;

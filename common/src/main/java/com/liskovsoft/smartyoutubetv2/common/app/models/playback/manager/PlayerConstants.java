@@ -8,6 +8,10 @@ public interface PlayerConstants {
     int PLAYBACK_MODE_SHUFFLE = 4;
     int PLAYBACK_MODE_LIST = 5;
     int PLAYBACK_MODE_REVERSE_LIST = 6;
+    int PROTOCOL_NONE = 0;
+    int PROTOCOL_DASH = 1;
+    int PROTOCOL_SABR = 2;
+    int PROTOCOL_HLS = 3;
     int BACKGROUND_MODE_DEFAULT = 0;
     int BACKGROUND_MODE_SOUND = 1;
     int BACKGROUND_MODE_PIP = 2;

@@ -263,11 +263,11 @@ android {
     }
 
     sourceSets {
-        // NEWTUBE(tv, Option B): sttv reuses the stmobile java/res sources; its manifest
-        // is src/sttv/AndroidManifest.xml, a synced copy of stmobile's + TV tweaks
-        // (leanback feature, LEANBACK_LAUNCHER, banner - see that file's header).
-        // MobileMainApplication/AppDataSourceManager exempt the .tv package from the
-        // phone's receiver-off rules.
+        // NEWTUBE(tv): sttv compiles the restored TV UI from src/sttv/java plus the
+        // stmobile sources (Media3PlayerController lives there and the TV playback
+        // port uses it); res priority: src/sttv/res first. The manifest is the TV
+        // overlay in src/sttv/AndroidManifest.xml. Receiver-off exemptions for the
+        // .tv package live in MobileMainApplication/AppDataSourceManager.
         sttv {
             java.srcDirs += 'src/stmobile/java'
             res.srcDirs = ['src/sttv/res', 'src/stmobile/res']
@@ -319,9 +319,9 @@ android {
     // NEWTUBE(phone-only): the old TV flavors (stbeta/ststable/stfdroid) are gone — see the
     // tv-legacy git tag for the last commit that built them. stmobile stays a (single)
     // flavor so its source set (src/stmobile/) keeps applying without a directory move.
-    // NEWTUBE(tv, 2026-12-25): sttv restored below as Option B — the mobile UI in a TV
-    // shell (leanback launcher + cast receiver on; see the sourceSets wiring). A native
-    // Leanback UI (Option A) would port upstream's TV activities to media3 in src/sttv.
+    // NEWTUBE(tv, 2026-12-25): sttv restored below. Option B was the mobile UI in a TV
+    // shell; Option A (same day) replaced it with the native Leanback TV UI in src/sttv
+    // (restored from upstream SmartTube, playback ported to media3).
     productFlavors {
         stmobile {
             // Brand-neutral, GitHub-verifiable applicationId (io.github.<user>.*) chosen so the
@@ -344,7 +344,7 @@ android {
             applicationId "io.github.aleixrodriala.arc.tv"
             minSdk = 24
             targetSdk = project.ext.targetSdkVersion
-            versionCode 11728
+            versionCode 11730
             versionName "1.17.2"
         }
     }
@@ -460,6 +460,13 @@ dependencies {
     sttvImplementation dependencies.project(':doubletapplayerview-media3')
     stmobileImplementation dependencies.project(':sabr-media3')
     sttvImplementation dependencies.project(':sabr-media3')
+    // NEWTUBE(tv, Option A): Leanback for the restored TV UI (src/sttv). Standard
+    // AndroidX artifacts stand in for upstream's modded :leanback-1.0.0 module.
+    sttvImplementation 'androidx.leanback:leanback:1.0.0'
+    sttvImplementation 'androidx.leanback:leanback-preference:1.0.0'
+    sttvImplementation 'net.gotev:speech:1.6.2'
+    sttvImplementation 'io.reactivex.rxjava2:rxjava:2.2.21'
+    sttvImplementation dependencies.project(':chatkit')
     // NEWTUBE(update-flow): the phone's update sheet drives the updater directly (AppUpdates)
     stmobileImplementation dependencies.project(':appupdatechecker2')
     sttvImplementation dependencies.project(':appupdatechecker2')

@@ -72,6 +72,14 @@ public interface PlayerEngine extends PlayerConstants {
     default boolean isRepointPending() { return false; }
     long getDurationMs();
     void setPlayWhenReady(boolean play);
+
+    // NEWTUBE(tv): upstream PlayerEngine members the restored Leanback playback
+    // fragment delegates to; defaults keep the mobile engine source-compatible.
+    default boolean refreshSabr(MediaItemFormatInfo formatInfo) { return false; }
+    default int getProtocol() { return -1; }
+    default long getBufferedPositionMs() { return -1; }
+    default Throwable getUnthrownError() { return null; }
+    default boolean isEmbedMuted() { return false; }
     boolean getPlayWhenReady();
     boolean isPlaying();
     boolean isLoading();

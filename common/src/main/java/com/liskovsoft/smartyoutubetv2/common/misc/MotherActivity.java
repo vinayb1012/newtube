@@ -361,13 +361,24 @@ public class MotherActivity extends FragmentActivity {
         }
     }
 
+    private boolean mIsBackPressed;
+
     @Override
     public void onBackPressed() {
+        mIsBackPressed = true;
         super.onBackPressed();
         // Oculus Quest fix: back button not closing the activity
         if (mIsOculusQuestFixEnabled) {
             finish();
         }
+    }
+
+    protected final boolean isBackPressed() {
+        return mIsBackPressed;
+    }
+
+    protected final void resetBackState() {
+        mIsBackPressed = false;
     }
 
     public void addOnPermissions(OnPermissions onPermissions) {

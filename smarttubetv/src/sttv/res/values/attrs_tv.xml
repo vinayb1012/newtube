@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NEWTUBE(tv): theme attributes declared by upstream SmartTube's styles.xml but
+     trimmed with the phone-only TV removal; restored declarations (formats verbatim)
+     so the Leanback TV code and themes link. -->
+<resources>
+    <attr name="brandColor" format="reference" />
+    <attr name="brandAccentColor" format="reference" />
+    <attr name="shelfBackground" format="reference" />
+    <attr name="cardDefaultBackground" format="reference" />
+    <attr name="cardSelectedBackground" format="reference" />
+    <attr name="cardProgressStyle" format="reference" />
+    <attr name="appLogo" format="reference" />
+</resources>

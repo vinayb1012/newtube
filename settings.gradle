@@ -1,4 +1,5 @@
 include ':smarttubetv', ':common', ':filepicker-lib', ':doubletapplayerview-media3', ':slidableactivity'
+include ':chatkit' // NEWTUBE(tv): restored with the Leanback TV UI (live chat views)
 include ':macrobenchmark'
 include ':sabr-media3'
 

@@ -167,6 +167,11 @@ public class MobileMainApplication extends MainApplication {
         // global exception handler and every other View->Activity mapping.
         super.onCreate();
 
+        // TV FLAVOR (Option B): visible D-pad focus in the touch layouts.
+        if ("sttv".equals(com.liskovsoft.smartyoutubetv2.tv.BuildConfig.FLAVOR)) {
+            com.newtube.mobile.ui.common.TvFocusHighlight.install(this);
+        }
+
         // Release-visible launch milestones + the "first frame drawn" hook used below.
         LaunchMilestones.install(this);
 

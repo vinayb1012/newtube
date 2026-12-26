@@ -45,6 +45,12 @@ public final class KeyboardShortcuts {
     public static final int ACTION_SEEK_START = 26;
     public static final int ACTION_SEEK_END = 27;
     public static final int ACTION_COPY_LINK = 28;
+    public static final int ACTION_PLAY = 40;
+    public static final int ACTION_PAUSE = 41;
+    public static final int ACTION_LOOP = 42;
+    public static final int ACTION_DOWNLOAD = 43;
+    public static final int ACTION_CHAPTER_PREV = 44;
+    public static final int ACTION_CHAPTER_NEXT = 45;
     /** {@code 0}..{@code 9}: jump to 0%..90% of the video. */
     public static final int ACTION_SEEK_PERCENT_0 = 30;
     public static final int ACTION_SEEK_PERCENT_9 = ACTION_SEEK_PERCENT_0 + 9;
@@ -155,12 +161,12 @@ public final class KeyboardShortcuts {
      * app has no shortcut for (they fall through to normal Android focus/typing).
      */
     static int actionFor(KeyEvent event) {
-        if (event == null) {
-            return ACTION_NONE;
-        }
+        return event == null ? ACTION_NONE : actionForKey(event.getKeyCode(), event.getMetaState());
+    }
 
-        int key = event.getKeyCode();
-        boolean shift = (event.getMetaState() & KeyEvent.META_SHIFT_ON) != 0;
+    /** The key table on raw keycode/meta (unit-testable without a KeyEvent). */
+    static int actionForKey(int key, int metaState) {
+        boolean shift = (metaState & KeyEvent.META_SHIFT_ON) != 0;
 
         if (key >= KeyEvent.KEYCODE_0 && key <= KeyEvent.KEYCODE_9) {
             return ACTION_SEEK_PERCENT_0 + (key - KeyEvent.KEYCODE_0);
@@ -174,14 +180,17 @@ public final class KeyboardShortcuts {
             case KeyEvent.KEYCODE_DEL:
                 return ACTION_BACK;
             case KeyEvent.KEYCODE_DPAD_LEFT:
-                // Alt+Left is the browser's back; plain Left is a 5s seek.
-                return (event.getMetaState() & KeyEvent.META_ALT_ON) != 0
-                        ? ACTION_BACK : ACTION_SEEK_BACK_5;
+                // Alt+Left is the browser's back; Shift+Left is the previous chapter;
+                // plain Left is a 5s seek.
+                if ((metaState & KeyEvent.META_ALT_ON) != 0) {
+                    return ACTION_BACK;
+                }
+                return shift ? ACTION_CHAPTER_PREV : ACTION_SEEK_BACK_5;
             case KeyEvent.KEYCODE_SLASH:
                 return shift ? ACTION_HELP : ACTION_SEARCH;
-            // The hardware media keys (play/pause, next, previous) are deliberately absent:
-            // they are routed to the app's MediaSession already (headset and notification
-            // buttons), and handling them here too would toggle twice on some devices.
+            // Hardware media keys (Bluetooth keyboards/headsets) are handled here, in the
+            // foreground activity's dispatch: consuming the event keeps the MediaSession
+            // from also receiving it, which toggled twice on some devices when unhandled.
             case KeyEvent.KEYCODE_K:
             case KeyEvent.KEYCODE_SPACE:
                 return ACTION_PLAY_PAUSE;
@@ -190,7 +199,7 @@ public final class KeyboardShortcuts {
             case KeyEvent.KEYCODE_L:
                 return ACTION_SEEK_FORWARD_10;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                return ACTION_SEEK_FORWARD_5;
+                return shift ? ACTION_CHAPTER_NEXT : ACTION_SEEK_FORWARD_5;
             case KeyEvent.KEYCODE_DPAD_UP:
                 return ACTION_VOLUME_UP;
             case KeyEvent.KEYCODE_DPAD_DOWN:
@@ -207,6 +216,25 @@ public final class KeyboardShortcuts {
                 return ACTION_MINI_PLAYER;
             case KeyEvent.KEYCODE_Y:
                 return ACTION_COPY_LINK;
+            case KeyEvent.KEYCODE_R:
+                return ACTION_LOOP;
+            case KeyEvent.KEYCODE_D:
+                return ACTION_DOWNLOAD;
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                return ACTION_PLAY_PAUSE;
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                return ACTION_PLAY;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_STOP:
+                return ACTION_PAUSE;
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                return ACTION_NEXT;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                return ACTION_PREVIOUS;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                return ACTION_SEEK_FORWARD_10;
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                return ACTION_SEEK_BACK_10;
             case KeyEvent.KEYCODE_COMMA:
                 return shift ? ACTION_SPEED_DOWN : ACTION_NONE;
             case KeyEvent.KEYCODE_PERIOD:

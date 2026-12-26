@@ -335,7 +335,7 @@ android {
             // fork-point 31.97/2387). versionCode starts at 10000 - above upstream's code so
             // existing test installs upgrade in place - and encodes the version:
             // 1.0.0 -> 10000, 1.0.1 -> 10001, 1.1.0 -> 10100, 2.0.0 -> 20000.
-            versionCode 11727
+            versionCode 11729
             versionName "1.17.2"
         }
         // NEWTUBE(tv): restored Android TV flavor. Own applicationId (coexists with the

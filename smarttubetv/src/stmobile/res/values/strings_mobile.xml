@@ -302,6 +302,10 @@
     <string name="mobile_shortcut_keys_percent">0 – 9</string>
     <string name="mobile_shortcut_keys_fullscreen">f</string>
     <string name="mobile_shortcut_keys_captions">c</string>
+    <string name="mobile_shortcut_keys_chapters">Shift + ←/→</string>
+    <string name="mobile_shortcut_keys_loop">r</string>
+    <string name="mobile_shortcut_keys_download">d</string>
+    <string name="mobile_shortcut_keys_media">Media keys</string>
     <string name="mobile_shortcut_keys_speed">Shift + , / .</string>
     <string name="mobile_shortcut_keys_next">Shift + n / p</string>
     <string name="mobile_shortcut_keys_mini">i</string>
@@ -322,6 +326,9 @@
     <string name="mobile_shortcut_action_percent">Jump to 0%–90%</string>
     <string name="mobile_shortcut_action_fullscreen">Fullscreen</string>
     <string name="mobile_shortcut_action_captions">Captions on / off</string>
+    <string name="mobile_shortcut_action_chapters">Previous / next chapter</string>
+    <string name="mobile_shortcut_action_loop">Loop this video on / off</string>
+    <string name="mobile_shortcut_action_download">Download / download options</string>
     <string name="mobile_shortcut_action_speed">Slower / faster</string>
     <string name="mobile_shortcut_action_next">Next / previous video</string>
     <string name="mobile_shortcut_action_mini">Minimize to mini-player</string>

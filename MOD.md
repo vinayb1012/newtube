@@ -326,30 +326,43 @@ build with the same signing key. From then on, updates install from within the a
 - `ui/settings/PlayerPages.java` — the Settings toggle.
 - `res/layout/sheet_mobile_shortcuts.xml`, `item_mobile_shortcut.xml` — the `?` sheet.
 
-## Android TV flavor (sttv — Option B, 2026-12-25)
+## Android TV flavor (sttv — Option A, 2026-12-25)
 
-- Package `io.github.aleixrodriala.arc.tv`, label NewTube, versionName `1.17.2`; versionCode
-  shares the mobile lineage (first TV build 11728). Build:
-  `./gradlew --no-daemon :smarttubetv:assembleSttvRelease -PmodSuffix=` (empty suffix = purple
-  icon, no applicationId change). Tests: `:smarttubetv:testSttvDebugUnitTest`.
-- **Option B**: a TV shell around the mobile UI. `sttv` reuses the stmobile java/res sources
-  (build.gradle `sourceSets`); its manifest is `src/sttv/AndroidManifest.xml` — a **synced copy**
-  of stmobile's manifest + leanback required, touchscreen not required, `LEANBACK_LAUNCHER` on
-  Splash, `android:banner`. **Keep that copy in sync when stmobile's manifest changes.**
-- **Cast receiver**: `MobileMainApplication` skips the receiver-roles-off migration when
-  `BuildConfig.FLAVOR` is `sttv`, and `AppDataSourceManager` shows the Remote control row when
-  the package ends `.tv`. Enable Settings → Remote control → device link; the pairing code
-  screen is the existing `MobileAddDeviceActivity`. The phone picker pairs via Lounge (Route B)
-  unchanged; quality stays delegated to the TV player's settings by design.
-- **Updater**: disabled in the `.tv` package (`manifestUrlsForPackage` returns empty; `check()`/
-  `checkIfDue()` early-return) until TV manifests exist. About still shows `1.17.2-<code>`.
-- Known rough edges (waipu stick testing): D-pad focus/highlight in the touch layouts is basic,
-  search uses the on-screen keyboard, the Auto Frame Rate row stays hidden. 11729 adds
-  `TvFocusHighlight` (a visible focus stroke on focusable views, sttv flavor only).
-- **Option A (later)**: native Leanback TV UI. Upstream SmartTube (`smarttube` remote,
-  yuliskov/SmartTube master) still has the TV activities but on ExoPlayer2 (`PlaybackFragment`
-  ~1650 lines, `common.exoplayer.controller.*` — deleted here in the media3 migration), so
-  restoring means porting that fragment to the media3 engine (`Media3PlayerController` currently
-  lives in the stmobile sources) plus leanback deps. The files were briefly restored into
-  `src/sttv` on 2026-12-25 and parked again — refetch from `smarttube/master` when starting A.
-
+- Package `io.github.aleixrodriala.arc.tv`, label NewTube, purple icon and new mod
+  banner/logo artwork (`src/sttv/res/mipmap-nodpi/app_banner.png`/`app_logo.png`,
+  composited from the mod icon). versionName `1.17.2`; versionCode shares the mobile
+  lineage (Option B first build 11728, Option A 11730). Build:
+  `./gradlew --no-daemon :smarttubetv:assembleSttvRelease -PmodSuffix=`. Tests:
+  `:smarttubetv:testSttvDebugUnitTest`.
+- **Option B** (mobile UI in a TV shell, prerelease `v1.17.2-11728-tv1`) was superseded
+  the same day by **Option A**: the native Leanback TV UI.
+- **Option A**: TV activities/fragments/layouts restored from upstream SmartTube
+  (yuliskov master — local remote `smarttube`) into `src/sttv` (185 java files +
+  missing res; missing values extracted to `styles_tv.xml`/`attrs_tv.xml`).
+  `TvMainApplication` registers the TV view mappings; the manifest declares the TV
+  activities + quick-action launchers. Playback is **ported ExoPlayer2 → media3**:
+  `PlaybackFragment` drives `Media3PlayerController` (same public surface; SABR
+  refresh is a no-op, protocol derived from the media item mime type),
+  `Media3LeanbackPlayerAdapter` implements stock leanback 1.0.0's
+  `androidx.leanback.media.PlayerAdapter`, and the surface fragment uses media3-ui
+  views. Deps added for sttv: `androidx.leanback:leanback(-preference):1.0.0`,
+  `net.gotev:speech:1.6.2` (voice search), and the vendored `:chatkit` module
+  restored (build DSL modernized). Deleted-in-fork pieces restored:
+  `LiveStateProvider` (common), `PlayerView` (sttv), MotherActivity back-state,
+  PlayerEngine defaults (`refreshSabr`, `getProtocol`, `getBufferedPositionMs`,
+  `getUnthrownError`, `isEmbedMuted`), `PlayerConstants.PROTOCOL_*`. The header
+  adapter's notify offset goes through template methods (stock ObjectAdapter
+  notifies are final; upstream's fork made them overridable).
+- **Dropped in the port (follow-ups)**: hover preview player (`EmbedPlayerView`
+  deleted; preview images still work), double-tap overlay (dtpv is ExoPlayer2-bound),
+  the ExoPlayer2 media session (presenter/Lounge control unaffected), zoom (media3
+  `AspectRatioFrameLayout` has no `setZoom`), debug-info/subtitle-manager toggles
+  (stubbed), and the TV quality label (`PlayerView.setQualityInfo` not wired yet).
+- **Cast receiver**: as in Option B — the receiver-roles-off migration is skipped for
+  `sttv` and the Remote control row shows for `.tv` packages; Settings → Remote
+  control → device link + `AddDeviceActivity` pairing code. The mobile sources are
+  still compiled into the TV APK (the media3 controller lives there) — a future
+  cleanup could move it to common.
+- **Updater**: still disabled for `.tv` (no TV manifests yet); About shows
+  `1.17.2-11730`. Prereleases: `v1.17.2-11728-tv1` (Option B), `v1.17.2-11730-tv1`
+  (Option A) — prereleases never become `latest`, so phone updates are unaffected.

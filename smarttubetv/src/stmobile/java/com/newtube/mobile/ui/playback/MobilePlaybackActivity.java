@@ -2008,6 +2008,10 @@ public class MobilePlaybackActivity extends MobileActivity
             {R.string.mobile_shortcut_keys_percent, R.string.mobile_shortcut_action_percent},
             {R.string.mobile_shortcut_keys_fullscreen, R.string.mobile_shortcut_action_fullscreen},
             {R.string.mobile_shortcut_keys_captions, R.string.mobile_shortcut_action_captions},
+            {R.string.mobile_shortcut_keys_chapters, R.string.mobile_shortcut_action_chapters},
+            {R.string.mobile_shortcut_keys_loop, R.string.mobile_shortcut_action_loop},
+            {R.string.mobile_shortcut_keys_download, R.string.mobile_shortcut_action_download},
+            {R.string.mobile_shortcut_keys_media, R.string.mobile_shortcut_action_play},
             {R.string.mobile_shortcut_keys_speed, R.string.mobile_shortcut_action_speed},
             {R.string.mobile_shortcut_keys_copy_link, R.string.mobile_shortcut_action_copy_link},
             {R.string.mobile_shortcut_keys_next, R.string.mobile_shortcut_action_next},
@@ -2099,6 +2103,25 @@ public class MobilePlaybackActivity extends MobileActivity
             case KeyboardShortcuts.ACTION_COPY_LINK:
                 copyLinkAtCurrentTime();
                 return true;
+            case KeyboardShortcuts.ACTION_PLAY:
+                setPlaying(true);
+                return true;
+            case KeyboardShortcuts.ACTION_PAUSE:
+                setPlaying(false);
+                return true;
+            case KeyboardShortcuts.ACTION_LOOP:
+                toggleLoopMode();
+                armAutoHide();
+                return true;
+            case KeyboardShortcuts.ACTION_DOWNLOAD:
+                onDownloadTapped();
+                return true;
+            case KeyboardShortcuts.ACTION_CHAPTER_PREV:
+                seekChapter(-1);
+                return true;
+            case KeyboardShortcuts.ACTION_CHAPTER_NEXT:
+                seekChapter(1);
+                return true;
             default:
                 return false;
         }
@@ -2110,6 +2133,49 @@ public class MobilePlaybackActivity extends MobileActivity
             return;
         }
         seekToPosition(mExoPlayerController.getPositionMs() + deltaMs);
+    }
+
+    /** Explicit play/pause for the hardware media keys (togglePlayPause's other half). */
+    private void setPlaying(boolean play) {
+        if (mExoPlayerController == null) {
+            return;
+        }
+        if (play && mIsEnded) {
+            mIsEnded = false;
+            mExoPlayerController.setPositionMs(0);
+        }
+        if (mExoPlayerController.getPlayWhenReady() != play) {
+            mExoPlayerController.setPlayWhenReady(play);
+            if (mPresenter != null) {
+                if (play) {
+                    mPresenter.onPlayClicked();
+                } else {
+                    mPresenter.onPauseClicked();
+                }
+            }
+        }
+        updatePlayPauseIcon();
+        armAutoHide();
+    }
+
+    /** Shift+Left/Right: previous/next chapter (previous restarts the chapter when >3s in). */
+    private void seekChapter(int delta) {
+        if (mChapterVideos.size() < 2 || mExoPlayerController == null) {
+            return;
+        }
+        long positionMs = mExoPlayerController.getPositionMs();
+        int index = chapterIndexAt(positionMs);
+        if (index < 0) {
+            return;
+        }
+        int target = delta > 0 ? index + 1
+                : (positionMs - mChapterVideos.get(index).startTimeMs > 3_000 ? index : index - 1);
+        if (target < 0) {
+            target = 0;
+        }
+        if (target < mChapterVideos.size()) {
+            seekToPosition(mChapterVideos.get(target).startTimeMs);
+        }
     }
 
     private void seekToPosition(long positionMs) {

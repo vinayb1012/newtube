@@ -283,7 +283,9 @@
     <string name="mobile_search_open_link">Open YouTube link</string>
     <string name="mobile_search_open_link_failed">Could not open that link</string>
     <string name="mobile_settings_chapter_label">Show current chapter</string>
+    <string name="mobile_settings_seekbar_chapter">Chapter title on seek bar</string>
     <string name="mobile_settings_chapter_label_summary">A small chapter title under the video while the controls are hidden</string>
+    <string name="mobile_settings_seekbar_chapter_summary">Show the current chapter above the seek bar while the controls are visible. The h key toggles only the capsule under the video.</string>
     <string name="mobile_settings_chapter_progress">Chapter progress</string>
     <string name="mobile_settings_chapter_progress_time">Time left in chapter</string>
     <string name="mobile_settings_chapter_progress_percent">% completed</string>
@@ -303,6 +305,7 @@
     <string name="mobile_shortcut_keys_fullscreen">f</string>
     <string name="mobile_shortcut_keys_captions">c</string>
     <string name="mobile_shortcut_keys_chapters">Shift + ←/→</string>
+    <string name="mobile_shortcut_keys_chapter_overlay">h</string>
     <string name="mobile_shortcut_keys_loop">r</string>
     <string name="mobile_shortcut_keys_download">d</string>
     <string name="mobile_shortcut_keys_media">Media keys</string>
@@ -327,6 +330,7 @@
     <string name="mobile_shortcut_action_fullscreen">Fullscreen</string>
     <string name="mobile_shortcut_action_captions">Captions on / off</string>
     <string name="mobile_shortcut_action_chapters">Previous / next chapter</string>
+    <string name="mobile_shortcut_action_chapter_overlay">Chapter capsule on / off</string>
     <string name="mobile_shortcut_action_loop">Loop this video on / off</string>
     <string name="mobile_shortcut_action_download">Download / download options</string>
     <string name="mobile_shortcut_action_speed">Slower / faster</string>

@@ -51,6 +51,7 @@ public final class KeyboardShortcuts {
     public static final int ACTION_DOWNLOAD = 43;
     public static final int ACTION_CHAPTER_PREV = 44;
     public static final int ACTION_CHAPTER_NEXT = 45;
+    public static final int ACTION_CHAPTER_OVERLAY = 46;
     /** {@code 0}..{@code 9}: jump to 0%..90% of the video. */
     public static final int ACTION_SEEK_PERCENT_0 = 30;
     public static final int ACTION_SEEK_PERCENT_9 = ACTION_SEEK_PERCENT_0 + 9;
@@ -216,6 +217,8 @@ public final class KeyboardShortcuts {
                 return ACTION_MINI_PLAYER;
             case KeyEvent.KEYCODE_Y:
                 return ACTION_COPY_LINK;
+            case KeyEvent.KEYCODE_H:
+                return ACTION_CHAPTER_OVERLAY;
             case KeyEvent.KEYCODE_R:
                 return ACTION_LOOP;
             case KeyEvent.KEYCODE_D:

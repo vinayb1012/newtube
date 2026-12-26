@@ -121,6 +121,14 @@ from the launcher docks it as the in-app mini-player instead. The gear sheet's
   omitted for live streams) instead of always sharing the plain link.
 - **Loop video:** the gear sheet's *Loop video* row toggles looping this video
   (repeat-one <-> repeat-all); the full Repeat-mode picker remains in Gear → More.
+- **Hardware media keys (11729):** Bluetooth keyboard/headset play-pause, play, pause,
+  next/previous, stop and 10-second seek keys work in the foreground player. Handled in
+  `KeyboardShortcuts` dispatch (consumed there, so the MediaSession never also receives
+  them - the old double-toggle trap).
+- **Chapter keys (11729):** `Shift+←/→` jump to the previous/next chapter; previous
+  restarts the current chapter when more than 3 seconds into it.
+- **`r` loop / `d` download keys (11729):** `r` toggles loop for this video (same path
+  as the gear row), `d` opens the download options (same path as the download pill).
 
 ### Always-on progress line
 
@@ -336,7 +344,8 @@ build with the same signing key. From then on, updates install from within the a
 - **Updater**: disabled in the `.tv` package (`manifestUrlsForPackage` returns empty; `check()`/
   `checkIfDue()` early-return) until TV manifests exist. About still shows `1.17.2-<code>`.
 - Known rough edges (waipu stick testing): D-pad focus/highlight in the touch layouts is basic,
-  search uses the on-screen keyboard, the Auto Frame Rate row stays hidden.
+  search uses the on-screen keyboard, the Auto Frame Rate row stays hidden. 11729 adds
+  `TvFocusHighlight` (a visible focus stroke on focusable views, sttv flavor only).
 - **Option A (later)**: native Leanback TV UI. Upstream SmartTube (`smarttube` remote,
   yuliskov/SmartTube master) still has the TV activities but on ExoPlayer2 (`PlaybackFragment`
   ~1650 lines, `common.exoplayer.controller.*` — deleted here in the media3 migration), so

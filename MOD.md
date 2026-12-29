@@ -3,7 +3,7 @@
 A locally built, self-signed NewTube (based on v1.17.2, upstream commit a262b71, plus the
 two upstream main commits through b00acbc — no newer upstream release existed at rebase time)
 with YouTube-style keyboard shortcuts for a tablet + keyboard. This is the
-`mod/keyboard-shortcuts` branch of this fork (the feature commits rebased onto that base,
+`main` branch of this fork (the feature commits rebased onto that base,
 plus the fork-updater and macOS test-build fixes). Build outputs below are local files, not
 committed to this repo.
 
@@ -310,7 +310,7 @@ Publishing a build that installed copies will find:
    ```bash
    python3 tools/update_manifest.py --tag v1.17.2-<code> --display-version 1.17.2-<code> --mod-notes docs/mod-releases/<code>.md --mod-notes-es docs/mod-releases/<code>-es.md --dist dist --out dist/newtube.json
    python3 tools/update_manifest.py --tag v1.17.2-<code> --display-version 1.17.2-<code> --mod-notes docs/mod-releases/<code>.md --mod-notes-es docs/mod-releases/<code>-es.md --asset-suffix=-mod --dist dist-mod --out dist-mod/newtube-mod.json
-   gh release create v1.17.2-<code> --target mod/keyboard-shortcuts dist/*.apk dist-mod/*.apk dist/newtube.json dist-mod/newtube-mod.json
+   gh release create v1.17.2-<code> --target main dist/*.apk dist-mod/*.apk dist/newtube.json dist-mod/newtube-mod.json
    ```
 
    `releases/latest/download/…` resolves to the newest published (non-prerelease) release,

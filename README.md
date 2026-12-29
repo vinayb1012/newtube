@@ -11,13 +11,12 @@
 Sign in with a code, keep it playing in the background, save videos for offline,
 and cast to SmartTube on your TV.
 
-[![Latest release](https://img.shields.io/github/v/release/aleixrodriala/newtube?style=flat-square&label=release&color=1E2A78)](https://github.com/aleixrodriala/newtube/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/vinayb1012/newtube?style=flat-square&label=release&color=1E2A78)](https://github.com/vinayb1012/newtube/releases/latest)
 [![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-1E2A78?style=flat-square)](#download)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1E2A78?style=flat-square)](LICENSE)
 [![Built on SmartTube](https://img.shields.io/badge/built_on-SmartTube-1E2A78?style=flat-square)](https://github.com/yuliskov/SmartTube)
-[![Discord](https://img.shields.io/badge/Discord-join-1E2A78?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xu3v6euSHq)
 
-**[Website](https://newtube.org/) · [Download](#download) · [Features](#features) · [How sign-in works](#how-sign-in-works) · [FAQ](#faq) · [Translate](#translate) · [Credits](#built-on-smarttube)**
+**[Download](#download) · [Features](#features) · [What this fork adds](#what-this-fork-adds) · [How sign-in works](#how-sign-in-works) · [FAQ](#faq) · [Credits](#built-on-smarttube)**
 
 <br>
 
@@ -30,6 +29,8 @@ and cast to SmartTube on your TV.
 > sign-in and the SponsorBlock, DeArrow and Return YouTube Dislike integrations all come from
 > [SmartTube](https://github.com/yuliskov/SmartTube). NewTube adds a touch interface, its own
 > player and offline saving. It is an independent project, not endorsed by SmartTube's developer.
+> **This repository is a personal fork** (`vinayb1012/newtube`) of NewTube with extra features
+> (below); its releases are built and signed separately — see [Download](#download).
 > NewTube takes no donations: if you find it useful, [support SmartTube](https://github.com/yuliskov/SmartTube#donation).
 
 ## Features
@@ -88,6 +89,31 @@ YouTube app.
 </tr>
 </table>
 
+## What this fork adds
+
+This fork (`vinayb1012/newtube`, branch `main`) is built on NewTube 1.17.2 and adds:
+
+- **Hardware-keyboard first**: YouTube-style shortcuts (`k`, `j`/`l`, arrows, `0`-`9`, `f`, `c`,
+  `m`, speed, next/previous, …) plus Bluetooth media keys, `Shift+←/→` chapter skips, `r` loop,
+  `d` download, `h` chapter-capsule toggle and a `?` shortcut sheet. Shortcuts never fire while
+  typing, and search keeps keyboard focus after submitting a query.
+- **Chapter capsule**: a quiet title + progress capsule under the video while the controls are
+  hidden, with time-left or % info; the seek bar is split at chapter boundaries, and its chapter
+  title line can be toggled in the gear menu or Settings.
+- **Listen-only modes**: a music button in picture-in-picture and an *Only audio* gear toggle keep
+  audio playing without video (data saving); reopening the app docks it into the mini-player.
+- **Share at timestamp** from the watch-page share sheet, a loop toggle in the gear menu
+  (`r` key too), and an always-on progress line at the bottom of the screen.
+- **Casting**: the picker pairs with a SmartTube/NewTube TV app by code (Lounge) and prioritises
+  it; direct Cast to Chromecast/Google TV built-ins works too.
+- **Android TV flavor** (`io.github.aleixrodriala.arc.tv`): a native Leanback TV app from the same
+  codebase — install it on your TV stick with the Downloader app and enable
+  Settings → Remote control to receive casts. See the TV prereleases.
+- **Updates from this fork**: the in-app updater checks this repository's releases (plain and
+  `.mod` side-by-side builds follow separate manifests) and offers new versions on launch.
+
+Details and internals: [MOD.md](MOD.md).
+
 <details>
 <summary><b>Everything else</b></summary>
 
@@ -114,7 +140,7 @@ YouTube app.
 
 ## Download
 
-<a href="https://github.com/aleixrodriala/newtube/releases/latest"><img src="images/badge_github.png" height="64" alt="Get it on GitHub"></a>
+<a href="https://github.com/vinayb1012/newtube/releases/latest"><img src="images/badge_github.png" height="64" alt="Get it on GitHub"></a>
 
 | Your device | File |
 |:--|:--|
@@ -122,18 +148,20 @@ YouTube app.
 | Older 32-bit phones | `NewTube_<version>_armeabi-v7a.apk` |
 | Not sure (any ARM phone) | `NewTube_<version>_universal.apk` (bigger) |
 | Older x86 devices and emulators | `NewTube_<version>_x86.apk` |
+| Same phone, side-by-side with the official build (own data) | `NewTube_<version>-mod_arm64-v8a.apk` (`.mod` package) |
+| Android TV / TV sticks | `NewTube-TV_<version>_<abi>.apk` (TV prereleases; install via Downloader) |
 
 - **Requires Android 7.0 or newer.** NewTube has its own package name
   (`io.github.aleixrodriala.arc`), so it installs next to SmartTube or the YouTube app.
 - **Updates:** with [Obtainium](https://obtainium.imranr.dev), choose *Add app* and paste
-  `https://github.com/aleixrodriala/newtube`, or install a newer APK over the old one. NewTube
+  `https://github.com/vinayb1012/newtube`, or install a newer APK over the old one. NewTube
   also checks for new versions itself and offers them in the app.
 - **Verify what you install.** Every APK is signed with the same key. Its certificate SHA-256 is
-  `2e:f9:9d:76:ed:fa:d9:88:ad:17:cd:ee:8b:a1:8c:63:4e:23:0f:e1:e3:cb:1f:dc:6c:db:02:49:37:0a:36:c9`.
+  `22:e3:bf:b3:da:05:39:1c:41:9d:44:b7:61:2b:51:5b:31:9e:29:e9:d9:3b:4e:19:0d:f5:61:f4:fe:1b:1b:bb`.
   Check it with `apksigner verify --print-certs <file>.apk`. Each release also lists a SHA-256 for every file.
-  From 1.10.3 the APKs are built by GitHub Actions from the tagged source; check that with
-  `gh attestation verify <file>.apk -R aleixrodriala/newtube`.
-  NewTube's key is not SmartTube's, so neither app can update the other.
+  This fork's APKs are built locally from the tagged source (no build attestation); verify with
+  `apksigner verify --print-certs` against the fingerprint above and the release SHA-256.
+  This fork's key is not upstream NewTube's or SmartTube's, so installs don't replace theirs.
 - **Distributed on GitHub**, not on Google Play.
 
 ## How sign-in works
@@ -177,8 +205,8 @@ app opens (Home shows loading placeholders first). The method and the full table
 | Offline saving | No | Yes |
 | License | MIT | MIT |
 
-Have an Android TV? Get [SmartTube](https://github.com/yuliskov/SmartTube). It's excellent,
-and NewTube can cast to it.
+Have an Android TV? This fork ships a Leanback TV build (`…arc.tv`, TV prereleases) that NewTube
+can cast to; upstream [SmartTube](https://github.com/yuliskov/SmartTube) works too and is excellent.
 
 ## FAQ
 
@@ -221,16 +249,13 @@ fork of SmartTube, worth comparing. The two are separate projects. One differenc
 <details>
 <summary><b>Is it safe? How do I know the APK is really NewTube?</b></summary>
 
-Up to 1.10.2 the APKs were built on the maintainer's computer. From 1.10.3 they're built by
-GitHub Actions from the tagged source, and each file has a build attestation you can check with
-`gh attestation verify <file>.apk -R aleixrodriala/newtube`. The builds aren't reproducible yet. Check the signing
+This fork's APKs are built locally from the tagged source (no build attestation). Check the signing
 certificate against the fingerprint under [Download](#download), and each file against the
 SHA-256 in its release notes. Every release is tagged, so you can read the exact source.
 The app has no analytics, no crash reporting and no ad SDKs, and the developer receives nothing.
 It talks to YouTube (which sees what you watch, as it would anywhere), to the community services
 you can switch off (SponsorBlock, DeArrow, Return YouTube Dislike), and to GitHub. Details are
-in [PRIVACY.md](PRIVACY.md). Every check, with links, is also on the website under
-[Trust and verification](https://newtube.org/#trust).
+in [PRIVACY.md](PRIVACY.md).
 
 </details>
 
@@ -258,7 +283,7 @@ something back, [support SmartTube](https://github.com/yuliskov/SmartTube#donati
 <summary><b>A video won't play. What now?</b></summary>
 
 YouTube sometimes refuses a video or an account. NewTube retries through other routes, but not
-every video comes back. If one keeps failing, [open an issue](https://github.com/aleixrodriala/newtube/issues/new/choose)
+every video comes back. If one keeps failing, [open an issue](https://github.com/vinayb1012/newtube/issues/new/choose)
 with the video link and your NewTube version.
 
 </details>
@@ -277,17 +302,26 @@ SmartTube's original README is kept at [docs/UPSTREAM_README_SmartTube.md](docs/
 
 ## Translate
 
-NewTube's phone screens are in English and Spanish so far. You can translate them in your browser
-on **[Weblate](https://hosted.weblate.org/projects/newtube/)**, with no coding and no GitHub
-account needed. The
-settings and messages inherited from SmartTube already exist in about 45 languages and just need
-their gaps filled. Weblate sends the translations here as pull requests, and each one ships in the
-next release. How it works and what to translate first: [TRANSLATING.md](TRANSLATING.md).
+NewTube's phone screens are in English and Spanish so far. Translations are coordinated upstream
+on **[Weblate](https://hosted.weblate.org/projects/newtube/)** and flow into this fork with upstream
+updates; the settings and messages inherited from SmartTube exist in about 45 languages.
+How translation works upstream: [TRANSLATING.md](TRANSLATING.md).
 
 ## Building and contributing
 
-New releases, help and ideas are on the [NewTube Discord](https://discord.gg/xu3v6euSHq).
-Issues and pull requests are welcome. Build instructions are in [docs/BUILDING.md](docs/BUILDING.md).
+New releases are on [GitHub Releases](https://github.com/vinayb1012/newtube/releases).
+Issues and pull requests are welcome. Build instructions are in [docs/BUILDING.md](docs/BUILDING.md);
+for this fork:
+
+```bash
+export JAVA_HOME=/usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+./gradlew --no-daemon :smarttubetv:assembleStmobileRelease                   # phone/tablet
+./gradlew --no-daemon :smarttubetv:assembleStmobileRelease -PmodSuffix=.mod  # side-by-side .mod
+./gradlew --no-daemon :smarttubetv:assembleSttvRelease -PmodSuffix=          # Android TV
+```
+
+Release builds sign with the key in `keystore.properties` (git-ignored; create your own).
+Without it, debug builds fall back to the debug key. See [MOD.md](MOD.md) for the mod's internals.
 The [changelog](CHANGELOG.md) covers every release, with a
 [Spanish edition](CHANGELOG.es.md) for the testers.
 
@@ -297,11 +331,11 @@ The [changelog](CHANGELOG.md) covers every release, with a
 
 ## Star history
 
-<a href="https://www.star-history.com/#aleixrodriala/newtube&Date">
+<a href="https://www.star-history.com/#vinayb1012/newtube&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=aleixrodriala/newtube&type=Date&theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=aleixrodriala/newtube&type=Date">
-    <img alt="NewTube's GitHub stars over time" src="https://api.star-history.com/svg?repos=aleixrodriala/newtube&type=Date" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=vinayb1012/newtube&type=Date&theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=vinayb1012/newtube&type=Date">
+    <img alt="NewTube's GitHub stars over time" src="https://api.star-history.com/svg?repos=vinayb1012/newtube&type=Date" width="100%">
   </picture>
 </a>
 
